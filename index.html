@@ -115,7 +115,8 @@ a.go2,button.go2{display:flex;align-items:center;justify-content:center;text-dec
 .cp.dn{transform:translateZ(calc(var(--z) - var(--pd)))}
 .top3{text-shadow:0 1px 2px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;font-family:var(--disp);font-weight:700;border-radius:7px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.3),inset 0 -5px 9px rgba(0,0,0,.18);user-select:none;-webkit-user-select:none}
 .ly{position:absolute;box-sizing:border-box}
-.bead{position:absolute;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0,#e6e8ee 45%,#a4a9b5 100%)}
+.bead{position:absolute;border-radius:50%;background:radial-gradient(circle at 38% 32%,#fff 0,#f7f7f8 38%,#e3e4e8 70%,#b9bcc4 100%);box-shadow:0 0 0 .5px rgba(0,0,0,.12)}
+.bead.clasp{border-radius:999px;background:linear-gradient(180deg,#fff 0,#f4f4f6 45%,#d9dbe0 80%,#b4b7bf 100%)}
 .gshadow{position:absolute;inset:-2px;background:rgba(0,0,0,.3);border-radius:18px;filter:blur(9px);transform:translateZ(-1px) translate(10px,12px)}
 .rmc{width:40px;min-height:44px;flex:none;padding:0;font:700 .9rem "DM Sans",system-ui,sans-serif;color:var(--ink);background:var(--card);border:2px solid var(--edge);border-radius:12px;cursor:pointer}
 .lrow select{min-width:0}
@@ -485,26 +486,51 @@ function drawBar(){
   var SD = Math.round(cap * 0.62), KD = Math.round(cap * 0.5), CD = Math.round(KD * 0.45);
   st.style.height = Math.round(cap * 1.1 + 36 + SD + cap * 0.85) + "px";
   st.style.paddingBottom = Math.round(cap * 0.85) + "px";
-  st.style.paddingLeft = Math.round(cap) + "px";
+  st.style.paddingLeft = Math.round(cap * 1.5) + "px";
   var scene = el("div", "scene"); scene.style.width = W + "px"; scene.style.height = Hh + "px";
   var sh = el("div", "gshadow"); scene.appendChild(sh);
   var bc = C(base)[1];
-  /* ball chain */
-  var bd = Math.max(5, Math.round(cap * 0.15)), my = Hh * 0.5;
-  var P0 = [2, my], P1 = [-cap * 1.5, my - cap * 0.3], P2 = [-cap * 1.4, my + cap * 2.4], P3 = [cap * 0.3, my + cap * 2.1];
-  var M = Math.round(cap * 4.2 / (bd * 1.05));
-  for (var t = 0; t <= M; t++) {
-    var u = t / M, v = 1 - u;
-    var x = v*v*v*P0[0] + 3*v*v*u*P1[0] + 3*v*u*u*P2[0] + u*u*u*P3[0];
-    var y = v*v*v*P0[1] + 3*v*v*u*P1[1] + 3*v*u*u*P2[1] + u*u*u*P3[1];
-    var b = el("div", "bead"); b.style.width = bd + "px"; b.style.height = bd + "px";
-    b.style.left = Math.round(x - bd / 2) + "px"; b.style.top = Math.round(y - bd / 2) + "px";
+  /* ball chain: a closed loop of matte white beads on a thin wire, with a capsule connector */
+  var bd = Math.max(5, Math.round(cap * 0.16)), my = Hh * 0.5;
+  var Ax = -Math.round(cap * 0.62 * 0.55) + 3, Ay = my;
+  var Lc = cap * 2.7, rr = cap * 0.36, sideL = Lc - 2 * rr, ang = Math.atan2(1, -0.42);
+  var ca = Math.cos(ang), sa = Math.sin(ang);
+  var Per = 2 * sideL + 2 * Math.PI * rr;
+  function loopPt(sv){
+    sv = ((sv % Per) + Per) % Per;
+    var lx, ly, tx_, ty_, a;
+    var q1 = Math.PI * rr / 2;
+    if (sv < q1) { a = Math.PI + sv / rr; lx = rr + rr * Math.cos(a); ly = rr * Math.sin(a); tx_ = -Math.sin(a); ty_ = Math.cos(a); }
+    else if (sv < q1 + sideL) { lx = rr + (sv - q1); ly = -rr; tx_ = 1; ty_ = 0; }
+    else if (sv < q1 + sideL + Math.PI * rr) { a = -Math.PI / 2 + (sv - q1 - sideL) / rr; lx = rr + sideL + rr * Math.cos(a); ly = rr * Math.sin(a); tx_ = -Math.sin(a); ty_ = Math.cos(a); }
+    else if (sv < q1 + 2 * sideL + Math.PI * rr) { lx = rr + sideL - (sv - q1 - sideL - Math.PI * rr); ly = rr; tx_ = -1; ty_ = 0; }
+    else { a = Math.PI / 2 + (sv - q1 - 2 * sideL - Math.PI * rr) / rr; lx = rr + rr * Math.cos(a); ly = rr * Math.sin(a); tx_ = -Math.sin(a); ty_ = Math.cos(a); }
+    return {x: Ax + lx * ca - ly * sa, y: Ay + lx * sa + ly * ca, a: Math.atan2(tx_ * sa + ty_ * ca, tx_ * ca - ty_ * sa)};
+  }
+  var NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg"), dpts = [];
+  for (var t = 0; t <= 90; t++) { var pp = loopPt(Per * t / 90); dpts.push(pp.x.toFixed(1) + "," + pp.y.toFixed(1)); }
+  svg.setAttribute("width", "1"); svg.setAttribute("height", "1");
+  svg.style.cssText = "position:absolute;left:0;top:0;overflow:visible;transform:translateZ(" + Math.round(bd / 2) + "px)";
+  var wire = document.createElementNS(NS, "polyline");
+  wire.setAttribute("points", dpts.join(" ")); wire.setAttribute("fill", "none");
+  wire.setAttribute("stroke", "#c3c6cc"); wire.setAttribute("stroke-width", Math.max(1, bd * 0.2).toFixed(1));
+  svg.appendChild(wire); scene.appendChild(svg);
+  var sp = bd * 1.45, clS = Math.PI * rr / 2 + sideL * 0.5, clL = bd * 2.6;
+  var NB = Math.round(Per / sp);
+  for (var t = 0; t < NB; t++) {
+    var sv = Per * t / NB, dd = Math.abs(sv - clS);
+    if (dd < clL / 2 + bd * 0.55) continue;
+    var pp = loopPt(sv), b = el("div", "bead");
+    b.style.width = bd + "px"; b.style.height = bd + "px";
+    b.style.left = (pp.x - bd / 2).toFixed(1) + "px"; b.style.top = (pp.y - bd / 2).toFixed(1) + "px";
     b.style.transform = "translateZ(" + Math.round(bd / 2) + "px)";
     scene.appendChild(b);
   }
-  var clasp = el("div", "bead"); clasp.style.width = Math.round(bd * 1.6) + "px"; clasp.style.height = Math.round(bd * 2.6) + "px";
-  clasp.style.borderRadius = "3px"; clasp.style.left = Math.round(P3[0] + bd * 0.3) + "px"; clasp.style.top = Math.round(P3[1] - bd) + "px";
-  clasp.style.transform = "translateZ(" + Math.round(bd / 2) + "px) rotate(70deg)";
+  var cp0 = loopPt(clS), clasp = el("div", "bead clasp");
+  var cw0 = Math.round(clL), chh = Math.round(bd * 1.05);
+  clasp.style.width = cw0 + "px"; clasp.style.height = chh + "px";
+  clasp.style.left = (cp0.x - cw0 / 2).toFixed(1) + "px"; clasp.style.top = (cp0.y - chh / 2).toFixed(1) + "px";
+  clasp.style.transform = "translateZ(" + Math.round(bd / 2) + "px) rotate(" + (cp0.a * 180 / Math.PI).toFixed(1) + "deg)";
   scene.appendChild(clasp);
   /* connector loop */
   var cw = Math.round(cap * 0.62), ch = Math.round(cap * 0.46);
