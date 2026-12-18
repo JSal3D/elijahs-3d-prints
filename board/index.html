@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Orders Board – Elijah’s 3D Prints</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#FF6A1A">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#E9EDF7;--card:#fff;--ink:#111;--mute:#4A4F5C;--edge:#111;--or:#FF6A1A;--disp:Fredoka,ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "DM Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+[hidden]{display:none!important}
+h1,h2{font-family:var(--disp);margin:0}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;background:var(--or);border-bottom:3px solid var(--edge)}
+.top img{height:44px;width:auto;background:#fff;border:2px solid var(--edge);border-radius:10px;padding:2px 6px}
+.top h1{font-size:1.6rem;font-weight:700;flex:1;min-width:160px}
+.live{display:flex;align-items:center;gap:8px;font-weight:700;font-size:.95rem}
+.dot{width:12px;height:12px;border-radius:50%;background:#1f8a4c;box-shadow:0 0 0 3px rgba(255,255,255,.6)}
+.dot.off{background:#B42318}
+.tbtn{font:600 .95rem var(--disp);color:var(--ink);background:#fff;border:2px solid var(--edge);border-radius:12px;box-shadow:0 3px 0 var(--edge);min-height:40px;padding:0 12px;cursor:pointer}
+.tbtn[aria-pressed="true"]{background:#111;color:#fff}
+.err{margin:12px 16px 0;padding:10px 14px;border:2px solid var(--edge);border-radius:12px;background:#FDE7E7;color:#B42318;font-weight:700}
+.board{display:grid;grid-template-columns:repeat(5,minmax(220px,1fr));gap:12px;padding:16px;align-items:start;overflow-x:auto}
+@media (max-width:900px){.board{grid-template-columns:1fr;}}
+.col{background:rgba(255,255,255,.55);border:2px solid var(--edge);border-radius:18px;padding:10px;display:flex;flex-direction:column;gap:10px;min-height:120px}
+.colh{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 4px}
+.colh h2{font-size:1.25rem;font-weight:700}
+.cnt{font:700 1rem var(--disp);background:#111;color:#fff;border-radius:999px;min-width:32px;text-align:center;padding:2px 10px}
+.col[data-s="New"] .colh h2{color:#B42318}
+.col[data-s="New"] .cnt{background:#B42318}
+.col[data-s="Ready"] .cnt{background:#1f8a4c}
+.empty{color:var(--mute);font-size:.9rem;text-align:center;padding:8px}
+.oc{background:var(--card);border:2px solid var(--edge);border-radius:14px;box-shadow:3px 3px 0 var(--edge);padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.oc.fresh{animation:pulse 1.4s ease-in-out 6;border-color:var(--or)}
+@keyframes pulse{0%,100%{box-shadow:3px 3px 0 var(--edge)}50%{box-shadow:0 0 0 6px rgba(255,106,26,.55)}}
+.ocr{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.code{font:700 1.6rem var(--disp);letter-spacing:.04em}
+.tot{font:700 1.2rem var(--disp)}
+.nm{font-weight:700;font-size:1.05rem}
+.items{white-space:pre-line;font-size:.95rem}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.tag{font-size:.78rem;font-weight:700;border:2px solid var(--edge);border-radius:999px;padding:1px 8px;background:#fff}
+.tag.ship{background:#DCEBFF}
+.tag.pick{background:#FFF1C2}
+.notes{font-size:.85rem;color:var(--mute);border-top:1px dashed #bbb;padding-top:4px;white-space:pre-line}
+.age{font-size:.8rem;color:var(--mute)}
+.gate{max-width:420px;margin:40px auto;padding:0 16px}
+.gcard{background:#fff;border:2px solid var(--edge);border-radius:20px;box-shadow:3px 3px 0 var(--edge);padding:16px;display:flex;flex-direction:column;gap:12px}
+.gcard input{font:inherit;border:2px solid var(--edge);border-radius:12px;min-height:50px;padding:0 14px;background:#F5F7FC}
+.go{font:700 1.15rem var(--disp);color:#111;background:var(--or);border:2px solid var(--edge);border-radius:14px;box-shadow:0 4px 0 var(--edge);min-height:52px;cursor:pointer}
+.hint{color:var(--mute);font-size:.9rem}
+.foot{padding:0 16px 20px;color:var(--mute);font-size:.85rem;text-align:center}
+</style>
+</head>
+<body>
+
+<div class="gate" id="gate" hidden>
+<form class="gcard" id="gf">
+<h1 style="font-size:1.6rem">Orders Board</h1>
+<p class="hint">Enter the board key from your order hub script. It’s saved on this device only.</p>
+<input id="gk" type="password" autocomplete="off" placeholder="Board key">
+<button class="go" type="submit">Open board</button>
+<p class="hint" id="gmsg" style="color:#B42318;font-weight:700"></p>
+</form>
+</div>
+
+<div id="app" hidden>
+<header class="top">
+<img src="/logo.png" alt="Elijah’s 3D Prints">
+<h1>Orders Board</h1>
+<span class="live"><span class="dot" id="dot"></span><span id="upd">Loading…</span></span>
+<button class="tbtn" id="snd" type="button" aria-pressed="false">🔔 Sound off</button>
+<button class="tbtn" id="fs" type="button">Full screen</button>
+</header>
+<p class="err" id="err" hidden></p>
+<main class="board" id="board"></main>
+<p class="foot">Updates every 20 seconds. Change an order’s Status in the Google Sheet and it moves here. Finished orders show for 3 days. <a href="#" id="logout">Forget key on this device</a></p>
+</div>
+
+<script>
+var ORDER_SHEET_URL = "https://script.google.com/macros/s/AKfycbwLC21gwD1JWAfRKAXw_LF--RJCtioLkQyRdV9nXDSqGxnPBE96UzcAObjuIMRIJaQA4Q/exec";
+var COLS = [["New", ["New"]], ["Paid", ["Paid"]], ["Printing", ["Printing"]], ["Ready", ["Ready"]], ["Done", ["Picked up", "Shipped", "Canceled"]]];
+var REFRESH_MS = 20000;
+var KEY = "", seen = null, timer = null, soundOn = false, AC = null, wake = null, lastOk = 0;
+function $(id){ return document.getElementById(id); }
+function el(t, c, x){ var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+function store(k, v){ try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+function load(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }
+
+function ago(t){
+  if (!t) return "";
+  var s = Math.max(0, Math.round((Date.now() - t) / 1000));
+  if (s < 60) return "just now";
+  var m = Math.round(s / 60); if (m < 60) return m + " min ago";
+  var h = Math.round(m / 60); if (h < 24) return h + " hr ago";
+  return Math.round(h / 24) + " day" + (Math.round(h / 24) === 1 ? "" : "s") + " ago";
+}
+
+function chime(){
+  if (!soundOn) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    var t = AC.currentTime;
+    [880, 1320].forEach(function(f, i){
+      var o = AC.createOscillator(), g = AC.createGain();
+      o.type = "sine"; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t + i * 0.18); g.gain.exponentialRampToValueAtTime(0.35, t + i * 0.18 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.18 + 0.5);
+      o.connect(g); g.connect(AC.destination); o.start(t + i * 0.18); o.stop(t + i * 0.18 + 0.55);
+    });
+  } catch (e) {}
+}
+
+function card(o, fresh){
+  var c = el("article", "oc" + (fresh ? " fresh" : ""));
+  var r = el("div", "ocr"); r.appendChild(el("span", "code", o.order.slice(-4))); r.appendChild(el("span", "tot", o.total)); c.appendChild(r);
+  c.appendChild(el("div", "nm", o.name || "(no name)"));
+  c.appendChild(el("div", "items", o.items));
+  var m = el("div", "meta");
+  var ship = /^ship/i.test(o.delivery);
+  m.appendChild(el("span", "tag " + (ship ? "ship" : "pick"), ship ? "Ship" : "Pickup"));
+  if (o.payment) m.appendChild(el("span", "tag", o.payment));
+  if (o.status === "Canceled" || o.status === "Shipped" || o.status === "Picked up") m.appendChild(el("span", "tag", o.status));
+  c.appendChild(m);
+  if (o.notes) c.appendChild(el("div", "notes", "Notes: " + o.notes));
+  c.appendChild(el("div", "age", o.order + " · " + (ago(o.received) || o.placed)));
+  return c;
+}
+
+function render(list){
+  var newIds = [];
+  var ids = list.map(function(o){ return o.order; });
+  if (seen) ids.forEach(function(id){ if (!seen[id]) newIds.push(id); });
+  var nextSeen = {}; ids.forEach(function(id){ nextSeen[id] = 1; });
+  var host = $("board"); host.textContent = "";
+  COLS.forEach(function(cdef){
+    var col = el("section", "col"); col.setAttribute("data-s", cdef[0]);
+    var items = list.filter(function(o){ return cdef[1].indexOf(o.status) >= 0 || (cdef[0] === "New" && COLS.every(function(c){ return c[1].indexOf(o.status) < 0; })); });
+    items.sort(function(a, b){ return cdef[0] === "Done" ? b.received - a.received : a.received - b.received; });
+    var h = el("div", "colh"); h.appendChild(el("h2", null, cdef[0])); h.appendChild(el("span", "cnt", String(items.length))); col.appendChild(h);
+    if (!items.length) col.appendChild(el("p", "empty", "Nothing here"));
+    items.forEach(function(o){ col.appendChild(card(o, newIds.indexOf(o.order) >= 0)); });
+    host.appendChild(col);
+  });
+  var opened = list.filter(function(o){ return o.status === "New"; }).length;
+  document.title = (opened ? "(" + opened + ") " : "") + "Orders Board – Elijah’s 3D Prints";
+  if (seen && newIds.length) chime();
+  seen = nextSeen;
+}
+
+function tick(){
+  fetch(ORDER_SHEET_URL + "?action=board&key=" + encodeURIComponent(KEY) + "&t=" + Date.now())
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if (!d || !d.ok) {
+        if (d && d.error === "key") { store("e3d_board_key", null); KEY = ""; showGate("That key didn’t work. Check it and try again."); return; }
+        throw new Error("bad");
+      }
+      lastOk = Date.now(); $("err").hidden = true; $("dot").className = "dot";
+      render(d.orders || []);
+      $("upd").textContent = "Live · updated " + new Date().toLocaleTimeString([], {hour: "numeric", minute: "2-digit"});
+    })
+    .catch(function(){
+      $("dot").className = "dot off";
+      $("err").hidden = false;
+      $("err").textContent = "Couldn’t reach the order sheet" + (lastOk ? " (last update " + ago(lastOk) + ")" : "") + ". Retrying…";
+    });
+}
+
+function start(){
+  $("gate").hidden = true; $("app").hidden = false;
+  tick(); clearInterval(timer); timer = setInterval(tick, REFRESH_MS);
+  keepAwake();
+}
+function showGate(msg){
+  clearInterval(timer); $("app").hidden = true; $("gate").hidden = false; $("gmsg").textContent = msg || ""; $("gk").focus();
+}
+function keepAwake(){
+  try { if (navigator.wakeLock && document.visibilityState === "visible") navigator.wakeLock.request("screen").then(function(w){ wake = w; }).catch(function(){}); } catch (e) {}
+}
+document.addEventListener("visibilitychange", function(){ if (document.visibilityState === "visible" && KEY) { keepAwake(); tick(); } });
+
+$("gf").addEventListener("submit", function(e){
+  e.preventDefault();
+  var k = $("gk").value.trim(); if (!k) return;
+  KEY = k; store("e3d_board_key", k); seen = null; start();
+});
+$("snd").addEventListener("click", function(){
+  soundOn = !soundOn; this.setAttribute("aria-pressed", soundOn ? "true" : "false");
+  this.textContent = soundOn ? "🔔 Sound on" : "🔔 Sound off";
+  store("e3d_board_sound", soundOn ? "1" : null);
+  if (soundOn) chime();
+});
+$("fs").addEventListener("click", function(){
+  var d = document.documentElement;
+  if (document.fullscreenElement) document.exitFullscreen();
+  else if (d.requestFullscreen) d.requestFullscreen().catch(function(){});
+  else if (d.webkitRequestFullscreen) d.webkitRequestFullscreen();
+});
+$("logout").addEventListener("click", function(e){ e.preventDefault(); store("e3d_board_key", null); KEY = ""; showGate(""); });
+
+(function(){
+  var m = /(?:^#|&)key=([^&]+)/.exec(location.hash);
+  if (m) { store("e3d_board_key", decodeURIComponent(m[1])); history.replaceState(null, "", location.pathname); }
+  KEY = load("e3d_board_key") || "";
+  if (load("e3d_board_sound")) { soundOn = true; $("snd").setAttribute("aria-pressed", "true"); $("snd").textContent = "🔔 Sound on"; }
+  if (KEY) start(); else showGate("");
+})();
+</script>
+</body>
+</html>
