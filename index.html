@@ -274,9 +274,10 @@ a.go2,button.go2{display:flex;align-items:center;justify-content:center;text-dec
 <section class="card">
 <h2>Pickup or shipping?</h2>
 <div class="seg">
-<button type="button" class="key" id="dPick" aria-pressed="true">Pickup<small>I’ll set up a time</small></button>
+<button type="button" class="key" id="dPick" aria-pressed="true">Pickup<small>Alice, TX</small></button>
 <button type="button" class="key" id="dShip" aria-pressed="false">Ship to me<small>$5 shipping &amp; handling</small></button>
 </div>
+<p class="notice" id="pickbox"></p>
 <div class="ship" id="shipbox" hidden>
 <label class="f">Street address<input type="text" id="a1" autocomplete="address-line1" placeholder="123 Main St"></label>
 <label class="f">Apt, suite or unit (optional)<input type="text" id="a2" autocomplete="address-line2" placeholder="Apt 4"></label>
@@ -367,6 +368,7 @@ var SYMFONT = 'Fredoka,"Apple Symbols","Segoe UI Symbol","Noto Sans Symbols 2","
 function tx(ch){ return (ch === "" || ch === " " || /^[A-Za-z0-9]$/.test(ch)) ? ch : ch + "\uFE0E"; }
 var CC_EMAILS = "Larissa.Ruiz1993@gmail.com,E3DPrints361@gmail.com";
 var ORDER_SHEET_URL = "https://script.google.com/macros/s/AKfycbwLC21gwD1JWAfRKAXw_LF--RJCtioLkQyRdV9nXDSqGxnPBE96UzcAObjuIMRIJaQA4Q/exec";       // Google Apps Script web app URL that saves each order to the Orders sheet
+var PICKUP_NOTE = "Pickup is from a residential address in Alice, Texas. I’ll send you the pickup address after your payment is sent and your order is complete.";
 var NOTICE = "";              // a banner at the top, for example: Closed this weekend
 var BAR_IN_STOCK = true;      // keychain clicker bars
 var PER_CAP = 2;              // price per cap
@@ -853,6 +855,7 @@ function setDeliv(v){
   $("dPick").setAttribute("aria-pressed", v === "pick" ? "true" : "false");
   $("dShip").setAttribute("aria-pressed", v === "ship" ? "true" : "false");
   $("shipbox").hidden = v !== "ship";
+  $("pickbox").hidden = v !== "pick";
   if (v === "ship" && pay === "Cash") pay = "";
   drawPays(); update();
 }
@@ -994,11 +997,12 @@ function makeReceiptImg(list){
     kvl("Name", $("nm").value.trim());
     kvl("Phone", $("ph").value.trim());
     if ($("em").value.trim()) kvl("Email", $("em").value.trim());
-    kvl("Delivery", deliv === "ship" ? "Ship to " + addrText() : "Pickup");
+    kvl("Delivery", deliv === "ship" ? "Ship to " + addrText() : "Pickup in Alice, TX");
     kvl("Payment", pay);
     if ($("nt").value.trim()) kvl("Notes", $("nt").value.trim());
     dash();
     wrap("Your order won’t be ready for pickup or shipped until I receive your payment.", 22, "700", "#111", 30); y += 8;
+    if (deliv === "pick") { wrap(PICKUP_NOTE, 20, "700", "#111", 28); y += 8; }
     wrap("3D-printed plastic items. Handle with care. Small pieces are a choking hazard. Keep away from young children.", 20, "400", "#4A4F5C", 28); y += 14;
     T("Thank you! Elijah’s 3D Prints", W / 2, y, 24, "700", "#111", "center"); y += 40;
     y += P - 20;
@@ -1025,7 +1029,7 @@ function orderText(list){
   list.forEach(function(i){ L.push(i.q + " x " + i.name + " ($" + (i.price * i.q) + ")"); });
   if (shipFee()) L.push("Shipping & handling: $" + shipFee());
   L.push("", "Total: $" + total() + (feeTbd() ? " (shipping to be confirmed)" : ""), "",
-    "Delivery: " + (deliv === "ship" ? "SHIP to " + addrText() : "Pickup"),
+    "Delivery: " + (deliv === "ship" ? "SHIP to " + addrText() : "Pickup in Alice, TX (residential; address sent after payment and order is complete)"),
     "Payment: " + pay + " (order is not ready until payment is received)",
     "Safety notice: customer confirmed they understand these are 3D-printed plastic items with small pieces (choking hazard)", "",
     "Name: " + ($("nm").value.trim() || "(not given)"),
@@ -1045,7 +1049,7 @@ function sendToSheet(list, t){
       name: $("nm").value.trim(), phone: $("ph").value.trim(), email: $("em").value.trim(), notes: $("nt").value.trim(),
       items: parts.join("\n"),
       total: "$" + total() + (feeTbd() ? " + shipping TBD" : ""),
-      delivery: deliv === "ship" ? "Ship" : "Pickup",
+      delivery: deliv === "ship" ? "Ship" : "Pickup (Alice, TX)",
       address: deliv === "ship" ? addrText() : "",
       payment: pay, text: t
     };
@@ -1085,12 +1089,13 @@ function receipt(list){
   kv(h, "Phone", $("ph").value.trim());
   if ($("em").value.trim()) kv(h, "Email", $("em").value.trim());
   kv(h, "Notes", $("nt").value.trim() || "(none)");
-  kv(h, "Delivery", deliv === "ship" ? "Ship to " + addrText() : "Pickup");
+  kv(h, "Delivery", deliv === "ship" ? "Ship to " + addrText() : "Pickup in Alice, TX");
     kv(h, "Payment", pay);
   h.appendChild(el("div", "dash"));
   h.appendChild(el("h2", null, "Next: payment"));
   h.appendChild(el("p", null, payInfo(pay)));
   h.appendChild(el("p", "notice", "Your order won’t be ready for pickup or shipped until I receive your payment."));
+  if (deliv === "pick") h.appendChild(el("p", "notice", PICKUP_NOTE));
   var sf = el("p", "notice"); sf.appendChild(el("b", null, "Please read: ")); sf.appendChild(document.createTextNode("These are 3D-printed plastic items. Handle with care. Small pieces are a choking hazard, so keep them away from young children.")); h.appendChild(sf);
 }
 $("f").addEventListener("submit", function(e){
@@ -1173,6 +1178,7 @@ $("rcopy").addEventListener("click", function(){
 /* ---------- start ---------- */
 $("pc").textContent = String(PER_CAP); $("pc2").textContent = String(PER_CAP);
 if (NOTICE) { $("notice").textContent = NOTICE; $("notice").hidden = false; }
+$("pickbox").textContent = PICKUP_NOTE; $("pickbox").hidden = deliv !== "pick";
 if (!BAR_IN_STOCK) { $("sold").hidden = false; $("build").hidden = true; }
 drawBases(); drawBar(); drawDesigns(); drawPays(); drawCart(); update(); tab("bar");
 </script>
