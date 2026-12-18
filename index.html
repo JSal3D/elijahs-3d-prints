@@ -872,13 +872,23 @@ function tab(t){
   $("tdes").setAttribute("aria-pressed", b ? "false" : "true");
 }
 $("tbar").addEventListener("click", function(){ tab("bar"); });
+/* the Keychain Clicker Bar button makes the clicky switch sound */
+(function(){
+  var bt = $("tbar"), down = false;
+  function dn(){ if (down) return; down = true; snd(1); if (navigator.vibrate) navigator.vibrate(8); }
+  function up(){ if (!down) return; down = false; rel(1); }
+  bt.addEventListener("pointerdown", dn);
+  bt.addEventListener("pointerup", up); bt.addEventListener("pointerleave", up); bt.addEventListener("pointercancel", up);
+  bt.addEventListener("keydown", function(e){ if (e.key === " " || e.key === "Enter") dn(); });
+  bt.addEventListener("keyup", function(e){ if (e.key === " " || e.key === "Enter") up(); });
+})();
 /* Available Clicker Designs is "Coming Soon": pressing it just clicks */
 var COMING_SOON_DESIGNS = true;
 if (COMING_SOON_DESIGNS) {
   (function(){
     var bt = $("tdes"), down = false;
-    function dn(e){ if (down) return; down = true; bt.classList.add("pressing"); snd(1); if (navigator.vibrate) navigator.vibrate(8); }
-    function up(){ if (!down) return; down = false; bt.classList.remove("pressing"); rel(1); }
+    function dn(e){ if (down) return; down = true; bt.classList.add("pressing"); snd(0); if (navigator.vibrate) navigator.vibrate(8); }
+    function up(){ if (!down) return; down = false; bt.classList.remove("pressing"); rel(0); }
     bt.addEventListener("pointerdown", dn);
     bt.addEventListener("pointerup", up); bt.addEventListener("pointerleave", up); bt.addEventListener("pointercancel", up);
     bt.addEventListener("keydown", function(e){ if (e.key === " " || e.key === "Enter") { e.preventDefault(); dn(); } });
