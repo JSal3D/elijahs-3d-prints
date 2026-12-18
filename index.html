@@ -341,6 +341,7 @@ var OWNER_PHONE2 = "+13615626102";
 var SYMFONT = 'Fredoka,"Apple Symbols","Segoe UI Symbol","Noto Sans Symbols 2","Noto Sans Symbols",sans-serif';
 function tx(ch){ return (ch === "" || ch === " " || /^[A-Za-z0-9]$/.test(ch)) ? ch : ch + "\uFE0E"; }
 var CC_EMAILS = "Larissa.Ruiz1993@gmail.com,JSalinas3D@gmail.com";
+var ORDER_SHEET_URL = "";       // Google Apps Script web app URL that saves each order to the Orders sheet
 var NOTICE = "";              // a banner at the top, for example: Closed this weekend
 var BAR_IN_STOCK = true;      // keychain clicker bars
 var PER_CAP = 2;              // price per cap
@@ -1008,6 +1009,24 @@ function orderText(list){
     "Notes: " + ($("nt").value.trim() || "(none)"));
   return L.join("\n");
 }
+/* save the order to the Google Sheet order hub (works even if the customer never taps Send) */
+function sendToSheet(list, t){
+  if (!ORDER_SHEET_URL) return;
+  try {
+    var parts = allBars().map(function(b){ return "Clicker bar: " + nm(b.chars) + " (" + b.chars.length + " caps, " + b.base + " base)"; });
+    list.forEach(function(i){ parts.push(i.q + " x " + i.name); });
+    var d = {
+      order: onum, placed: owhen,
+      name: $("nm").value.trim(), phone: $("ph").value.trim(), email: $("em").value.trim(), notes: $("nt").value.trim(),
+      items: parts.join("\n"),
+      total: "$" + total() + (feeTbd() ? " + shipping TBD" : ""),
+      delivery: deliv === "ship" ? "Ship" : "Pickup",
+      address: deliv === "ship" ? addrText() : "",
+      payment: pay, text: t
+    };
+    fetch(ORDER_SHEET_URL, {method: "POST", mode: "no-cors", keepalive: true, headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify(d)}).catch(function(){});
+  } catch (err) {}
+}
 function rline(host, l, r, cls){
   var d = el("div", "rl" + (cls ? " " + cls : ""));
   d.appendChild(el("span", null, l)); if (r != null) d.appendChild(el("span", null, r));
@@ -1071,6 +1090,7 @@ $("f").addEventListener("submit", function(e){
   $("txt").value = t;
   receipt(list);
   try { makeReceiptImg(list); } catch (err) {}
+  sendToSheet(list, t);
   $("msg").textContent = "";
   if (OWNER_EMAIL) {
     $("mail").hidden = false;
