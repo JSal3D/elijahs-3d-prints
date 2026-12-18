@@ -144,7 +144,7 @@ a.go2,button.go2{display:flex;align-items:center;justify-content:center;text-dec
 
 <p class="notice" id="notice" hidden></p>
 
-<nav class="tabs" aria-label="What would you like to order?">
+<nav class="tabs" id="tabs" aria-label="What would you like to order?">
 <button type="button" class="key tab" id="tbar" aria-pressed="true">Keychain Clicker Bar</button>
 <button type="button" class="key tab" id="tdes" aria-pressed="false">Available Clicker Designs</button>
 </nav>
@@ -306,6 +306,11 @@ a.go2,button.go2{display:flex;align-items:center;justify-content:center;text-dec
 <div class="sc"><img id="ovimg" alt="Your receipt"></div>
 <button type="button" class="go2" id="ovdone">Done</button>
 </div>
+<section class="card" id="again">
+<h2>Want to order something else?</h2>
+<p class="hint">Send this order first, then start fresh. Your details for this order will be cleared.</p>
+<button type="button" class="go" id="neworder">Start a new order</button>
+</section>
 <p style="text-align:center"><a class="fb" href="https://www.facebook.com/share/19zjpLxLs1/?mibextid=wwXIfr" target="_blank" rel="noopener">Follow us on Facebook</a></p>
 <textarea class="sr" id="txt" readonly tabindex="-1" aria-hidden="true"></textarea>
 </div>
@@ -1004,6 +1009,7 @@ $("f").addEventListener("submit", function(e){
     $("sms").href = ios ? "sms:/open?addresses=" + nums + "&body=" + encodeURIComponent(t) : "sms:" + nums + "?body=" + encodeURIComponent(t);
   }
   $("f").style.display = "none";
+  $("tabs").hidden = true;
   $("out").style.display = "flex";
   window.scrollTo(0, 0);
 });
@@ -1019,6 +1025,12 @@ $("cp").addEventListener("click", function(){
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(t).then(function(){ $("msg").textContent = "Copied. Paste it into a message to me."; }, fallback);
   } else fallback();
+});
+
+$("neworder").addEventListener("click", function(){
+  if (!window.confirm("Start a new order? Make sure you sent this one by text or email first. This receipt will be cleared.")) return;
+  window.scrollTo(0, 0);
+  location.replace(location.pathname + location.search);
 });
 
 /* ---------- save receipt ---------- */
