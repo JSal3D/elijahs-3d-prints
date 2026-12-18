@@ -318,7 +318,7 @@ a.go2,button.go2{display:flex;align-items:center;justify-content:center;text-dec
 </div>
 <section class="card" id="track">
 <h2>Track your order</h2>
-<p class="hint">Check anytime at elijahs3dprints.com/status with your order number and the last 4 digits of your phone.</p>
+<p class="hint">Check anytime at elijahs3dprints.com/status. Just enter your order code <b id="trackcode"></b> and the last 4 digits of your phone.</p>
 <a class="go2" id="tracklink" href="/status/">Check my order status</a>
 </section>
 <section class="card" id="again">
@@ -1097,6 +1097,8 @@ $("f").addEventListener("submit", function(e){
   try { makeReceiptImg(list); } catch (err) {}
   sendToSheet(list, t);
   $("tracklink").href = "/status/?order=" + encodeURIComponent(onum);
+  $("trackcode").textContent = onum.slice(-4);
+  try { var R = JSON.parse(localStorage.getItem("e3d_orders") || "[]"); R = R.filter(function(o){ return o.n !== onum; }); R.unshift({n: onum, w: owhen}); localStorage.setItem("e3d_orders", JSON.stringify(R.slice(0, 5))); } catch (err) {}
   $("msg").textContent = "";
   if (OWNER_EMAIL) {
     $("mail").hidden = false;

@@ -44,6 +44,10 @@ input::placeholder{color:var(--mute);opacity:1}
 .st.on{color:var(--ink)}
 .st.on i{background:var(--or)}
 .msg{font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:600 1rem var(--disp);letter-spacing:.04em;color:var(--ink);background:var(--card);border:2px solid var(--edge);border-radius:12px;box-shadow:0 3px 0 var(--edge);min-height:48px;padding:4px 14px;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left}
+.chip small{font:400 .75rem "DM Sans",system-ui,sans-serif;letter-spacing:0;color:var(--mute)}
+.chip[aria-pressed="true"]{background:var(--or)}
 .fb{display:inline-block;padding:8px 16px;border:2px solid #111;border-radius:12px;background:var(--or);color:#111;font:600 .9rem var(--disp);text-decoration:none;box-shadow:0 3px 0 #111}
 </style>
 </head>
@@ -56,15 +60,21 @@ input::placeholder{color:var(--mute);opacity:1}
 
 <section class="card or">
 <h1>Check my order.</h1>
-<p>Type your order number and the last 4 digits of the phone number you ordered with.</p>
+<p>Enter your order code (the last 4 characters of your order number) and the last 4 digits of your phone.</p>
+</section>
+
+<section class="card" id="recent" hidden>
+<h2>Your recent orders</h2>
+<p class="hint">Tap one, then enter the last 4 digits of your phone.</p>
+<div class="chips" id="chips"></div>
 </section>
 
 <form class="card" id="f" novalidate>
-<label class="f">Order number<input id="on" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="E3D-121826-H39M" maxlength="30"></label>
+<label class="f">Order code<input id="on" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="H39M" maxlength="30"></label>
 <label class="f">Last 4 digits of your phone<input id="l4" type="text" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="1234"></label>
 <button class="go" id="go" type="submit">Check status</button>
 <p class="err" id="err" role="alert"></p>
-<p class="hint">Your order number is on your receipt and starts with E3D-.</p>
+<p class="hint">Your order number is on your receipt, like E3D-121826-<b>H39M</b>. The last 4 characters are your code. The full number works too.</p>
 </form>
 
 <section class="card" id="res" hidden aria-live="polite">
@@ -96,7 +106,7 @@ function $(id){ return document.getElementById(id); }
 
 function show(num, d){
   var st = d.status || "New", info = INFO[st] || [0, "Status: " + st];
-  $("ronum").textContent = "Order " + num;
+  $("ronum").textContent = "Order " + (d.order || num);
   var b = $("rbadge"); b.textContent = st;
   b.className = "badge" + (info[0] === 4 ? " done" : info[0] < 0 ? " cx" : "");
   var host = $("steps"); host.textContent = "";
@@ -117,11 +127,14 @@ $("l4").addEventListener("input", function(){ this.value = this.value.replace(/\
 
 $("f").addEventListener("submit", function(e){
   e.preventDefault();
-  var num = $("on").value.trim().toUpperCase().replace(/\s+/g, ""), l4 = $("l4").value.trim();
-  if (num && num.indexOf("E3D-") !== 0 && /^E3D/.test(num)) num = "E3D-" + num.slice(3);
-  if (num && !/^E3D-/.test(num)) num = "E3D-" + num;
+  var num = $("on").value.trim().toUpperCase().replace(/[\s#]+/g, ""), l4 = $("l4").value.trim();
+  var isShort = /^[A-Z0-9]{4}$/.test(num);
+  if (!isShort) {
+    if (num && num.indexOf("E3D-") !== 0 && /^E3D/.test(num)) num = "E3D-" + num.slice(3);
+    if (num && !/^E3D-/.test(num)) num = "E3D-" + num;
+  }
   $("res").hidden = true;
-  if (!/^E3D-[0-9A-Z-]{6,24}$/.test(num)) { $("err").textContent = "Check your order number. It looks like E3D-121826-H39M."; $("on").focus(); return; }
+  if (!isShort && !/^E3D-[0-9A-Z-]{6,24}$/.test(num)) { $("err").textContent = "Enter the last 4 characters of your order number, like H39M."; $("on").focus(); return; }
   if (!/^\d{4}$/.test(l4)) { $("err").textContent = "Enter the last 4 digits of your phone number."; $("l4").focus(); return; }
   $("err").textContent = ""; $("go").disabled = true; $("go").textContent = "Checking…";
   fetch(ORDER_SHEET_URL + "?order=" + encodeURIComponent(num) + "&last4=" + encodeURIComponent(l4))
@@ -137,6 +150,23 @@ $("f").addEventListener("submit", function(e){
 (function(){
   var q = new URLSearchParams(location.search);
   if (q.get("order")) { $("on").value = q.get("order").toUpperCase(); $("l4").focus(); }
+  var R = [];
+  try { R = JSON.parse(localStorage.getItem("e3d_orders") || "[]"); } catch (err) {}
+  if (!Array.isArray(R) || !R.length) return;
+  var host = $("chips");
+  R.slice(0, 5).forEach(function(o){
+    if (!o || typeof o.n !== "string") return;
+    var b = document.createElement("button"); b.type = "button"; b.className = "chip";
+    b.appendChild(document.createTextNode(o.n.slice(-4)));
+    var sm = document.createElement("small"); sm.textContent = o.w || o.n; b.appendChild(sm);
+    b.addEventListener("click", function(){
+      $("on").value = o.n;
+      Array.prototype.forEach.call(host.children, function(c){ c.setAttribute("aria-pressed", c === b ? "true" : "false"); });
+      $("l4").focus();
+    });
+    host.appendChild(b);
+  });
+  if (host.children.length) $("recent").hidden = false;
 })();
 </script>
 </body>
