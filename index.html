@@ -118,7 +118,7 @@ a.go2,button.go2{display:flex;align-items:center;justify-content:center;text-dec
 .kv span:last-child{font-weight:700;overflow-wrap:anywhere}
 .lr{display:flex;align-items:center;gap:10px;font-size:.95rem}
 .lr .k{width:30px;height:30px;flex:none;border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:var(--disp);font-weight:700;font-size:1rem}
-.paygrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.paygrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .paygrid .key{min-height:52px;font-size:1rem;padding:4px 6px;line-height:1.15}
 .paygrid .key:disabled{opacity:.4;cursor:not-allowed}
 .row3{display:grid;grid-template-columns:2fr 1fr 1.3fr;gap:8px}
@@ -861,7 +861,7 @@ function setDeliv(v){
 }
 $("dPick").addEventListener("click", function(){ setDeliv("pick"); });
 $("dShip").addEventListener("click", function(){ setDeliv("ship"); });
-var PAYS = ["Cash App", "Venmo", "Cash", "Apple Pay"];
+var PAYS = ["Cash App", "Venmo", "Apple Pay"];   // cash removed: everyone pays before pickup or shipping
 function drawPays(){
   var h = $("pays"); h.textContent = "";
   PAYS.forEach(function(n){
@@ -871,7 +871,7 @@ function drawPays(){
     b.addEventListener("click", function(){ pay = n; drawPays(); });
     h.appendChild(b);
   });
-  $("payhint").textContent = pay ? payInfo(pay) : "Pick one. Cash is only for pickup.";
+  $("payhint").textContent = pay ? payInfo(pay) : "Pick one. Payment is sent before pickup or shipping.";
 }
 function payInfo(m){
   if (m === "Cash App") return CASHAPP_TAG ? "Send your payment to " + CASHAPP_TAG + " on Cash App." : "Once I get your order, I’ll reply with my Cash App name to send payment to.";
