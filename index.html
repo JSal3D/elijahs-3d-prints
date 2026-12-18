@@ -116,7 +116,9 @@ a.go2,button.go2{display:flex;align-items:center;justify-content:center;text-dec
 .top3{text-shadow:0 1px 2px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;font-family:var(--disp);font-weight:700;border-radius:7px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.3),inset 0 -5px 9px rgba(0,0,0,.18);user-select:none;-webkit-user-select:none}
 .ly{position:absolute;box-sizing:border-box}
 .bead{position:absolute;border-radius:50%;background:radial-gradient(circle at 38% 32%,#fff 0,#f7f7f8 38%,#e3e4e8 70%,#b9bcc4 100%);box-shadow:0 0 0 .5px rgba(0,0,0,.12)}
-.bead.clasp{border-radius:999px;background:linear-gradient(180deg,#fff 0,#f4f4f6 45%,#d9dbe0 80%,#b4b7bf 100%)}
+.bead{background:radial-gradient(circle at 36% 30%,#fff 0,#fafafb 22%,#e6e7eb 55%,#c4c7ce 82%,#9fa3ad 100%);box-shadow:none}
+.bshadow{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.32),rgba(0,0,0,0));pointer-events:none}
+.wire{position:absolute;background:linear-gradient(180deg,#f2f3f5,#a9adb6);border-radius:1px;pointer-events:none}
 .gshadow{position:absolute;inset:-2px;background:rgba(0,0,0,.3);border-radius:18px;filter:blur(9px);transform:translateZ(-1px) translate(10px,12px)}
 .rmc{width:40px;min-height:44px;flex:none;padding:0;font:700 .9rem "DM Sans",system-ui,sans-serif;color:var(--ink);background:var(--card);border:2px solid var(--edge);border-radius:12px;cursor:pointer}
 .lrow select{min-width:0}
@@ -507,31 +509,46 @@ function drawBar(){
     else { a = Math.PI / 2 + (sv - q1 - 2 * sideL - Math.PI * rr) / rr; lx = rr + rr * Math.cos(a); ly = rr * Math.sin(a); tx_ = -Math.sin(a); ty_ = Math.cos(a); }
     return {x: Ax + lx * ca - ly * sa, y: Ay + lx * sa + ly * ca, a: Math.atan2(tx_ * sa + ty_ * ca, tx_ * ca - ty_ * sa)};
   }
-  var NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg"), dpts = [];
-  for (var t = 0; t <= 90; t++) { var pp = loopPt(Per * t / 90); dpts.push(pp.x.toFixed(1) + "," + pp.y.toFixed(1)); }
-  svg.setAttribute("width", "1"); svg.setAttribute("height", "1");
-  svg.style.cssText = "position:absolute;left:0;top:0;overflow:visible;transform:translateZ(" + Math.round(bd / 2) + "px)";
-  var wire = document.createElementNS(NS, "polyline");
-  wire.setAttribute("points", dpts.join(" ")); wire.setAttribute("fill", "none");
-  wire.setAttribute("stroke", "#c3c6cc"); wire.setAttribute("stroke-width", Math.max(1, bd * 0.2).toFixed(1));
-  svg.appendChild(wire); scene.appendChild(svg);
+  /* 3D: beads face the camera as shaded spheres, the loop rises to the ring and drapes down to the table */
+  var FACE = " rotateZ(12deg) rotateX(-56deg)";
+  var zTop = Math.round(SD * 0.35) + 3, zLow = Math.round(bd * 0.55);
+  function zAt(sv){ var f = Math.min(sv, Per - sv) / (Per / 2); var e = Math.max(0, 1 - f * 2.2); return zLow + (zTop - zLow) * e * e; }
   var sp = bd * 1.45, clS = Math.PI * rr / 2 + sideL * 0.5, clL = bd * 2.6;
-  var NB = Math.round(Per / sp);
+  var NB = Math.round(Per / sp), prev = null, first = null;
+  function wireSeg(a, b){
+    var dx = b.x - a.x, dy = b.y - a.y, len = Math.sqrt(dx * dx + dy * dy), w = el("div", "wire");
+    w.style.width = len.toFixed(1) + "px"; w.style.height = Math.max(1.2, bd * 0.2).toFixed(1) + "px";
+    w.style.left = ((a.x + b.x) / 2 - len / 2).toFixed(1) + "px"; w.style.top = ((a.y + b.y) / 2).toFixed(1) + "px";
+    w.style.transform = "translateZ(" + Math.max(0.5, (a.z + b.z) / 2 - bd * 0.45).toFixed(1) + "px) rotate(" + (Math.atan2(dy, dx) * 180 / Math.PI).toFixed(1) + "deg)";
+    scene.appendChild(w);
+  }
   for (var t = 0; t < NB; t++) {
-    var sv = Per * t / NB, dd = Math.abs(sv - clS);
-    if (dd < clL / 2 + bd * 0.55) continue;
-    var pp = loopPt(sv), b = el("div", "bead");
+    var sv = Per * t / NB, pp = loopPt(sv); pp.z = zAt(sv);
+    if (prev) wireSeg(prev, pp); else first = pp;
+    prev = pp;
+    if (Math.abs(sv - clS) < clL / 2 + bd * 0.55) continue;
+    var sd = el("div", "bshadow"), sz = bd * 1.5;
+    sd.style.width = sz + "px"; sd.style.height = sz + "px";
+    sd.style.left = (pp.x - sz / 2 + bd * 0.35).toFixed(1) + "px"; sd.style.top = (pp.y - sz / 2 + bd * 0.45).toFixed(1) + "px";
+    sd.style.opacity = Math.max(0.15, 1 - (pp.z - zLow) / (zTop + 1)).toFixed(2);
+    scene.appendChild(sd);
+    var b = el("div", "bead");
     b.style.width = bd + "px"; b.style.height = bd + "px";
     b.style.left = (pp.x - bd / 2).toFixed(1) + "px"; b.style.top = (pp.y - bd / 2).toFixed(1) + "px";
-    b.style.transform = "translateZ(" + Math.round(bd / 2) + "px)";
+    b.style.transform = "translateZ(" + pp.z.toFixed(1) + "px)" + FACE;
     scene.appendChild(b);
   }
-  var cp0 = loopPt(clS), clasp = el("div", "bead clasp");
-  var cw0 = Math.round(clL), chh = Math.round(bd * 1.05);
-  clasp.style.width = cw0 + "px"; clasp.style.height = chh + "px";
-  clasp.style.left = (cp0.x - cw0 / 2).toFixed(1) + "px"; clasp.style.top = (cp0.y - chh / 2).toFixed(1) + "px";
-  clasp.style.transform = "translateZ(" + Math.round(bd / 2) + "px) rotate(" + (cp0.a * 180 / Math.PI).toFixed(1) + "deg)";
-  scene.appendChild(clasp);
+  if (prev && first) wireSeg(prev, first);
+  /* capsule connector: a rounded white tube with real thickness */
+  var cp0 = loopPt(clS), cz = zAt(clS), cw0 = Math.round(clL), chh = Math.max(4, Math.round(bd * 1.05));
+  var tube = stackBox(cw0, chh, Math.max(4, chh), "#f6f6f8", Math.round(chh / 2), {chamfer: true});
+  tube.top.style.boxShadow = "inset 0 2px 2px rgba(255,255,255,.9),inset 0 -2px 3px rgba(0,0,0,.18)";
+  tube.box.style.left = (cp0.x - cw0 / 2).toFixed(1) + "px"; tube.box.style.top = (cp0.y - chh / 2).toFixed(1) + "px";
+  tube.box.style.transform = "translateZ(" + Math.max(0, cz - chh / 2).toFixed(1) + "px) rotate(" + (cp0.a * 180 / Math.PI).toFixed(1) + "deg)";
+  var tsd = el("div", "bshadow"); tsd.style.width = (cw0 + bd) + "px"; tsd.style.height = (chh * 1.6) + "px"; tsd.style.borderRadius = "999px";
+  tsd.style.left = (cp0.x - (cw0 + bd) / 2 + bd * 0.35).toFixed(1) + "px"; tsd.style.top = (cp0.y - chh * 0.8 + bd * 0.45).toFixed(1) + "px";
+  tsd.style.transform = "rotate(" + (cp0.a * 180 / Math.PI).toFixed(1) + "deg)";
+  scene.appendChild(tsd); scene.appendChild(tube.box);
   /* connector loop */
   var cw = Math.round(cap * 0.62), ch = Math.round(cap * 0.46);
   var con = stackBox(cw, ch, 8, "#26262b", Math.round(ch / 2), {ring: 4});
