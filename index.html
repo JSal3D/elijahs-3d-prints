@@ -31,7 +31,11 @@ p{margin:0}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .key{font-family:var(--disp);font-weight:600;color:var(--ink);background:var(--card);border:2px solid var(--edge);border-radius:14px;box-shadow:0 4px 0 var(--edge);cursor:pointer;transition:transform .06s,box-shadow .06s}
 .key[aria-pressed="true"]{background:var(--or);color:#111;box-shadow:0 1px 0 var(--edge);transform:translateY(3px)}
-.tab{min-height:56px;padding:6px 8px;font-size:1rem;line-height:1.15}
+.tab{min-height:68px;padding:6px 8px;font-size:1rem;line-height:1.15}
+.soonbtn{position:relative;overflow:hidden;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.soonbtn{min-height:68px}.soonbtn .soontx{opacity:.5;display:block;transform:translateY(-10px)}
+.soonbtn .soon{position:absolute;left:50%;top:50%;transform:translate(-50%,11px) rotate(-5deg);background:#111;color:var(--or);font:700 .72rem var(--disp);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;padding:2px 10px;border-radius:6px;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.soonbtn.pressing{transform:translateY(3px);box-shadow:0 1px 0 var(--edge)}
 .hero h1{font-size:2.1rem;font-weight:600;line-height:1.05}
 .bar{--n:5;--cap:clamp(26px,calc((min(100vw,560px) - 88px - 6px * (var(--n) - 1)) / var(--n)),54px);align-self:center;display:flex;gap:6px;padding:10px;background:#1b1b1f;border-radius:16px;max-width:100%}
 .cap{width:var(--cap);height:var(--cap);flex:none;padding:0;border:0;border-radius:12px;font-family:var(--disp);font-weight:700;font-size:calc(var(--cap) * .5);cursor:pointer;transition:transform .06s,box-shadow .06s;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none}
@@ -150,7 +154,7 @@ a.go2,button.go2{display:flex;align-items:center;justify-content:center;text-dec
 
 <nav class="tabs" id="tabs" aria-label="What would you like to order?">
 <button type="button" class="key tab" id="tbar" aria-pressed="true">Keychain Clicker Bar</button>
-<button type="button" class="key tab" id="tdes" aria-pressed="false">Available Clicker Designs</button>
+<button type="button" class="key tab soonbtn" id="tdes" aria-pressed="false" aria-label="Available Clicker Designs, coming soon"><span class="soontx">Available Clicker Designs</span><span class="soon" aria-hidden="true">Coming Soon</span></button>
 </nav>
 
 <form id="f" novalidate style="display:contents">
@@ -868,7 +872,21 @@ function tab(t){
   $("tdes").setAttribute("aria-pressed", b ? "false" : "true");
 }
 $("tbar").addEventListener("click", function(){ tab("bar"); });
-$("tdes").addEventListener("click", function(){ tab("des"); });
+/* Available Clicker Designs is "Coming Soon": pressing it just clicks */
+var COMING_SOON_DESIGNS = true;
+if (COMING_SOON_DESIGNS) {
+  (function(){
+    var bt = $("tdes"), down = false;
+    function dn(e){ if (down) return; down = true; bt.classList.add("pressing"); snd(1); if (navigator.vibrate) navigator.vibrate(8); }
+    function up(){ if (!down) return; down = false; bt.classList.remove("pressing"); rel(1); }
+    bt.addEventListener("pointerdown", dn);
+    bt.addEventListener("pointerup", up); bt.addEventListener("pointerleave", up); bt.addEventListener("pointercancel", up);
+    bt.addEventListener("keydown", function(e){ if (e.key === " " || e.key === "Enter") { e.preventDefault(); dn(); } });
+    bt.addEventListener("keyup", function(e){ if (e.key === " " || e.key === "Enter") up(); });
+  })();
+} else {
+  $("tdes").addEventListener("click", function(){ tab("des"); });
+}
 
 /* ---------- order ---------- */
 function newNum(){
@@ -1024,7 +1042,7 @@ function receipt(list){
 $("f").addEventListener("submit", function(e){
   e.preventDefault();
   var list = items();
-  if (!barCount() && !list.length) { $("err").textContent = "Add a name in Keychain Clicker Bar or an item in Available Clicker Designs."; return; }
+  if (!barCount() && !list.length) { $("err").textContent = (typeof COMING_SOON_DESIGNS !== "undefined" && COMING_SOON_DESIGNS) ? "Type a name in Keychain Clicker Bar and tap Add to order." : "Add a name in Keychain Clicker Bar or an item in Available Clicker Designs."; return; }
   var nm = $("nm").value.trim(), ph = $("ph").value.trim(), em = $("em").value.trim();
   function bad(msg, id){ $("err").textContent = msg; var x = $(id); if (x && x.scrollIntoView) x.scrollIntoView({block:"center"}); if (x && x.focus) x.focus(); }
   if (!nm) { bad("Add your name.", "nm"); return; }
