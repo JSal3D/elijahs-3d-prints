@@ -49,6 +49,28 @@ h1,h2{font-family:var(--disp);margin:0}
 .tag.pick{background:#FFF1C2}
 .notes{font-size:.85rem;color:var(--mute);border-top:1px dashed #bbb;padding-top:4px;white-space:pre-line}
 .age{font-size:.8rem;color:var(--mute)}
+.oc{cursor:pointer;transition:transform .08s}
+.oc:hover{transform:translateY(-2px)}
+.oc:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.mov{position:fixed;inset:0;z-index:50;background:rgba(10,10,14,.6);display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto}
+.mod{background:#fff;border:3px solid var(--edge);border-radius:20px;box-shadow:5px 5px 0 var(--edge);width:100%;max-width:620px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.mh{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.mh .code{font-size:2.2rem;line-height:1}
+.mh small{display:block;color:var(--mute);font-size:.85rem;margin-top:4px}
+.x{font:700 1.4rem var(--disp);width:44px;height:44px;border:2px solid var(--edge);border-radius:12px;background:#fff;cursor:pointer;flex:none}
+.sts{display:flex;flex-wrap:wrap;gap:6px}
+.sb{font:600 .95rem var(--disp);border:2px solid var(--edge);border-radius:999px;background:#fff;padding:6px 14px;cursor:pointer;min-height:40px}
+.sb[aria-pressed="true"]{background:var(--or)}
+.sb:disabled{opacity:.5;cursor:wait}
+.smsg{font-weight:700;font-size:.9rem;margin:-4px 0 0}
+.smsg:empty{display:none}
+.kv2{margin:0;display:grid;grid-template-columns:96px 1fr;gap:6px 12px;font-size:1rem}
+.kv2 dt{color:var(--mute);font-weight:500}
+.kv2 dd{margin:0;font-weight:700;white-space:pre-line;overflow-wrap:anywhere}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.acts a{font:600 .95rem var(--disp);color:#111;text-decoration:none;border:2px solid var(--edge);border-radius:12px;box-shadow:0 3px 0 var(--edge);padding:8px 14px;background:#fff}
+.full{white-space:pre-wrap;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;background:#F5F7FC;border:2px dashed #bbb;border-radius:12px;padding:10px;margin:0;max-height:320px;overflow:auto}
+details summary{cursor:pointer;font-weight:700}
 .gate{max-width:420px;margin:40px auto;padding:0 16px}
 .gcard{background:#fff;border:2px solid var(--edge);border-radius:20px;box-shadow:3px 3px 0 var(--edge);padding:16px;display:flex;flex-direction:column;gap:12px}
 .gcard input{font:inherit;border:2px solid var(--edge);border-radius:12px;min-height:50px;padding:0 14px;background:#F5F7FC}
@@ -79,13 +101,15 @@ h1,h2{font-family:var(--disp);margin:0}
 </header>
 <p class="err" id="err" hidden></p>
 <main class="board" id="board"></main>
-<p class="foot">Updates every 20 seconds. Change an order’s Status in the Google Sheet and it moves here. Finished orders show for 3 days. <a href="#" id="logout">Forget key on this device</a></p>
+<div class="mov" id="mov" hidden role="dialog" aria-modal="true" aria-label="Order details"></div>
+<p class="foot">Updates every 20 seconds. Tap an order to see everything and change its status. Finished orders show for 3 days. <a href="#" id="logout">Forget key on this device</a></p>
 </div>
 
 <script>
 var ORDER_SHEET_URL = "https://script.google.com/macros/s/AKfycbwLC21gwD1JWAfRKAXw_LF--RJCtioLkQyRdV9nXDSqGxnPBE96UzcAObjuIMRIJaQA4Q/exec";
 var COLS = [["New", ["New"]], ["Paid", ["Paid"]], ["Printing", ["Printing"]], ["Ready", ["Ready"]], ["Done", ["Picked up", "Shipped", "Canceled"]]];
 var REFRESH_MS = 20000;
+var MSG = "", MSG_UNTIL = 0, LIST = [], STATUSES = ["New", "Paid", "Printing", "Ready", "Picked up", "Shipped", "Canceled"], OPEN = null, SAVING = false;
 var KEY = "", seen = null, timer = null, soundOn = false, AC = null, wake = null, lastOk = 0;
 function $(id){ return document.getElementById(id); }
 function el(t, c, x){ var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
@@ -137,6 +161,9 @@ function brass(f, t, len, dest){
 
 function card(o, fresh){
   var c = el("article", "oc" + (fresh ? " fresh" : ""));
+  c.tabIndex = 0; c.setAttribute("role", "button"); c.setAttribute("aria-label", "Open order " + o.order.slice(-4));
+  c.addEventListener("click", function(){ openOrder(o.order); });
+  c.addEventListener("keydown", function(e){ if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openOrder(o.order); } });
   var r = el("div", "ocr"); r.appendChild(el("span", "code", o.order.slice(-4))); r.appendChild(el("span", "tot", o.total)); c.appendChild(r);
   c.appendChild(el("div", "nm", o.name || "(no name)"));
   c.appendChild(el("div", "items", o.items));
@@ -152,6 +179,7 @@ function card(o, fresh){
 }
 
 function render(list){
+  LIST = list;
   var newIds = [];
   var ids = list.map(function(o){ return o.order; });
   if (seen) ids.forEach(function(id){ if (!seen[id]) newIds.push(id); });
@@ -170,6 +198,58 @@ function render(list){
   document.title = (opened ? "(" + opened + ") " : "") + "Orders Board – Elijah’s 3D Prints";
   if (seen && newIds.length) chime();
   seen = nextSeen;
+  if (OPEN && !SAVING) showModal();
+}
+
+function find(id){ for (var i = 0; i < LIST.length; i++) if (LIST[i].order === id) return LIST[i]; return null; }
+function openOrder(id){ OPEN = id; MSG_UNTIL = 0; showModal(); }
+function closeOrder(){ OPEN = null; $("mov").hidden = true; $("mov").textContent = ""; document.body.style.overflow = ""; }
+function dl(host, k, v){ if (!v) return; host.appendChild(el("dt", null, k)); host.appendChild(el("dd", null, v)); }
+function showModal(msg){
+  if (msg != null) { MSG = msg; MSG_UNTIL = Date.now() + 5000; }
+  msg = Date.now() < MSG_UNTIL ? MSG : "";
+  var o = find(OPEN); if (!o) { closeOrder(); return; }
+  var mv = $("mov"); mv.textContent = ""; mv.hidden = false; document.body.style.overflow = "hidden";
+  var m = el("div", "mod");
+  var h = el("div", "mh"), hl = el("div");
+  hl.appendChild(el("div", "code", o.order.slice(-4))); hl.appendChild(el("small", null, o.order + (o.received ? " · " + ago(o.received) : o.placed ? " · " + o.placed : "")));
+  var x = el("button", "x", "×"); x.type = "button"; x.setAttribute("aria-label", "Close"); x.addEventListener("click", closeOrder);
+  h.appendChild(hl); h.appendChild(x); m.appendChild(h);
+  m.appendChild(el("h2", null, "Status"));
+  var sts = el("div", "sts");
+  STATUSES.forEach(function(st){
+    var b = el("button", "sb", st); b.type = "button"; b.disabled = SAVING;
+    b.setAttribute("aria-pressed", st === o.status ? "true" : "false");
+    b.addEventListener("click", function(){ if (st !== o.status) setStatus(o, st); });
+    sts.appendChild(b);
+  });
+  m.appendChild(sts);
+  var sm = el("p", "smsg", msg || ""); sm.id = "smsg"; m.appendChild(sm);
+  var d = el("dl", "kv2");
+  dl(d, "Name", o.name); dl(d, "Phone", o.phone); dl(d, "Email", o.email);
+  dl(d, "Delivery", o.delivery + (o.address ? "\n" + o.address : ""));
+  dl(d, "Payment", o.payment); dl(d, "Total", o.total); dl(d, "Items", o.items); dl(d, "Notes", o.notes); dl(d, "Placed", o.placed);
+  m.appendChild(d);
+  var acts = el("div", "acts"), digits = String(o.phone || "").replace(/\D/g, "");
+  if (digits.length >= 10) {
+    var tx = el("a", null, "💬 Text"); tx.href = "sms:" + digits; acts.appendChild(tx);
+    var cl = el("a", null, "📞 Call"); cl.href = "tel:" + digits; acts.appendChild(cl);
+  }
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(o.email || "")) { var em = el("a", null, "✉️ Email"); em.href = "mailto:" + o.email + "?subject=" + encodeURIComponent("Your Elijah’s 3D Prints order " + o.order.slice(-4)); acts.appendChild(em); }
+  if (acts.children.length) m.appendChild(acts);
+  if (o.text) { var det = el("details"); det.appendChild(el("summary", null, "Full order")); det.appendChild(el("pre", "full", o.text)); m.appendChild(det); }
+  mv.appendChild(m);
+}
+function setStatus(o, st){
+  SAVING = true; showModal("Saving…");
+  fetch(ORDER_SHEET_URL + "?action=setstatus&key=" + encodeURIComponent(KEY) + "&order=" + encodeURIComponent(o.order) + "&status=" + encodeURIComponent(st) + "&t=" + Date.now())
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      SAVING = false;
+      if (d && d.ok) { o.status = st; render(LIST); showModal("Moved to " + st + "."); tick(); }
+      else showModal(d && d.error === "bad" ? "That status isn’t in your Settings list." : "Couldn’t save. Try again, or change it in the sheet.");
+    })
+    .catch(function(){ SAVING = false; showModal("Couldn’t save. Check your connection and try again."); });
 }
 
 function tick(){
@@ -181,6 +261,7 @@ function tick(){
         throw new Error("bad");
       }
       lastOk = Date.now(); $("err").hidden = true; $("dot").className = "dot";
+      if (Array.isArray(d.statuses) && d.statuses.length) STATUSES = d.statuses;
       render(d.orders || []);
       $("upd").textContent = "Live · updated " + new Date().toLocaleTimeString([], {hour: "numeric", minute: "2-digit"});
     })
@@ -221,6 +302,8 @@ $("fs").addEventListener("click", function(){
   else if (d.requestFullscreen) d.requestFullscreen().catch(function(){});
   else if (d.webkitRequestFullscreen) d.webkitRequestFullscreen();
 });
+$("mov").addEventListener("click", function(e){ if (e.target === this) closeOrder(); });
+document.addEventListener("keydown", function(e){ if (e.key === "Escape" && OPEN) closeOrder(); });
 $("logout").addEventListener("click", function(e){ e.preventDefault(); store("e3d_board_key", null); KEY = ""; showGate(""); });
 
 (function(){
