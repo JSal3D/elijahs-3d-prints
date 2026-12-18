@@ -1122,7 +1122,7 @@ $("f").addEventListener("submit", function(e){
   $("msg").textContent = "";
   if (OWNER_EMAIL) {
     $("mail").hidden = false;
-    $("mail").href = "mailto:" + OWNER_EMAIL + "?subject=" + encodeURIComponent("Order " + onum + " for Elijah’s 3D Prints") + (CC_EMAILS ? "&cc=" + encodeURIComponent(CC_EMAILS) : "") + "&body=" + encodeURIComponent(t);
+    $("mail").href = "mailto:" + OWNER_EMAIL + "?subject=" + encodeURIComponent("Order " + onum + " for Elijah’s 3D Prints") + (CC_EMAILS ? "&cc=" + encodeURIComponent(CC_EMAILS) : "") + "&body=" + encodeURIComponent(t.replace(/\r?\n/g, "\r\n"));
   }
   if (OWNER_PHONE) {
     $("sms").hidden = false;
