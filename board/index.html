@@ -74,7 +74,7 @@ h1,h2{font-family:var(--disp);margin:0}
 <img src="/logo.png" alt="Elijah’s 3D Prints">
 <h1>Orders Board</h1>
 <span class="live"><span class="dot" id="dot"></span><span id="upd">Loading…</span></span>
-<button class="tbtn" id="snd" type="button" aria-pressed="false">🔔 Sound off</button>
+<button class="tbtn" id="snd" type="button" aria-pressed="false">🎺 Sound off</button>
 <button class="tbtn" id="fs" type="button">Full screen</button>
 </header>
 <p class="err" id="err" hidden></p>
@@ -101,18 +101,38 @@ function ago(t){
   return Math.round(h / 24) + " day" + (Math.round(h / 24) === 1 ? "" : "s") + " ago";
 }
 
+/* new-order sound: a short trumpet fanfare ("da-da-da-DAAA") */
 function chime(){
   if (!soundOn) return;
   try {
     AC = AC || new (window.AudioContext || window.webkitAudioContext)();
-    var t = AC.currentTime;
-    [880, 1320].forEach(function(f, i){
-      var o = AC.createOscillator(), g = AC.createGain();
-      o.type = "sine"; o.frequency.value = f;
-      g.gain.setValueAtTime(0.0001, t + i * 0.18); g.gain.exponentialRampToValueAtTime(0.35, t + i * 0.18 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.18 + 0.5);
-      o.connect(g); g.connect(AC.destination); o.start(t + i * 0.18); o.stop(t + i * 0.18 + 0.55);
-    });
+    if (AC.state === "suspended") AC.resume();
+    var t0 = AC.currentTime + 0.05;
+    var out = AC.createGain(); out.gain.value = 0.5;
+    var comp = AC.createDynamicsCompressor(); out.connect(comp); comp.connect(AC.destination);
+    // notes: [frequency Hz, start (s), length (s)]
+    var N = [[392.0, 0.00, 0.13], [392.0, 0.16, 0.13], [392.0, 0.32, 0.13], [523.25, 0.48, 0.70]];
+    N.forEach(function(n){ brass(n[0], t0 + n[1], n[2], out); });
   } catch (e) {}
+}
+function brass(f, t, len, dest){
+  var o1 = AC.createOscillator(), o2 = AC.createOscillator();
+  o1.type = "sawtooth"; o2.type = "sawtooth";
+  o1.frequency.value = f; o2.frequency.value = f * 1.004;          // slight detune for a fuller horn
+  var vib = AC.createOscillator(), vg = AC.createGain();           // gentle vibrato on long notes
+  vib.frequency.value = 5.5; vg.gain.value = len > 0.4 ? f * 0.008 : 0;
+  vib.connect(vg); vg.connect(o1.frequency); vg.connect(o2.frequency);
+  var lp = AC.createBiquadFilter(); lp.type = "lowpass"; lp.Q.value = 1.2;
+  lp.frequency.setValueAtTime(f * 1.5, t);                         // "brassy" bloom: filter opens on attack
+  lp.frequency.linearRampToValueAtTime(f * 6, t + 0.06);
+  lp.frequency.linearRampToValueAtTime(f * 4, t + len);
+  var g = AC.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.5, t + 0.03);
+  g.gain.setValueAtTime(0.42, t + Math.max(0.04, len - 0.06));
+  g.gain.exponentialRampToValueAtTime(0.0001, t + len + 0.08);
+  o1.connect(lp); o2.connect(lp); lp.connect(g); g.connect(dest);
+  [o1, o2, vib].forEach(function(o){ o.start(t); o.stop(t + len + 0.12); });
 }
 
 function card(o, fresh){
@@ -191,7 +211,7 @@ $("gf").addEventListener("submit", function(e){
 });
 $("snd").addEventListener("click", function(){
   soundOn = !soundOn; this.setAttribute("aria-pressed", soundOn ? "true" : "false");
-  this.textContent = soundOn ? "🔔 Sound on" : "🔔 Sound off";
+  this.textContent = soundOn ? "🎺 Sound on" : "🎺 Sound off";
   store("e3d_board_sound", soundOn ? "1" : null);
   if (soundOn) chime();
 });
@@ -207,7 +227,7 @@ $("logout").addEventListener("click", function(e){ e.preventDefault(); store("e3
   var m = /(?:^#|&)key=([^&]+)/.exec(location.hash);
   if (m) { store("e3d_board_key", decodeURIComponent(m[1])); history.replaceState(null, "", location.pathname); }
   KEY = load("e3d_board_key") || "";
-  if (load("e3d_board_sound")) { soundOn = true; $("snd").setAttribute("aria-pressed", "true"); $("snd").textContent = "🔔 Sound on"; }
+  if (load("e3d_board_sound")) { soundOn = true; $("snd").setAttribute("aria-pressed", "true"); $("snd").textContent = "🎺 Sound on"; }
   if (KEY) start(); else showGate("");
 })();
 </script>
