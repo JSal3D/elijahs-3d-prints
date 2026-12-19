@@ -246,7 +246,11 @@ function setStatus(o, st){
     .then(function(r){ return r.json(); })
     .then(function(d){
       SAVING = false;
-      if (d && d.ok) { o.status = st; render(LIST); showModal("Moved to " + st + "."); tick(); }
+      if (d && d.ok) {
+        o.status = st; render(LIST);
+        var em = {sent: " Ready email sent to the customer.", noemail: " No email on this order, so text them.", already: " Ready email was already sent.", failed: " The ready email couldn’t be sent."}[d.readyEmail] || "";
+        showModal("Moved to " + st + "." + em); tick();
+      }
       else showModal(d && d.error === "bad" ? "That status isn’t in your Settings list." : "Couldn’t save. Try again, or change it in the sheet.");
     })
     .catch(function(){ SAVING = false; showModal("Couldn’t save. Check your connection and try again."); });

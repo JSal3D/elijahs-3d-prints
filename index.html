@@ -171,6 +171,7 @@ a.go2,button.go2{display:flex;align-items:center;justify-content:center;text-dec
 </header>
 
 <p class="notice" id="notice" hidden></p>
+<section class="card or hero" id="closed" hidden><h1>Taking a short break.</h1><p id="closedmsg"></p></section>
 
 <nav class="tabs" id="tabs" aria-label="What would you like to order?">
 <button type="button" class="key tab" id="tbar" aria-pressed="true">Keychain Clicker Bar</button>
@@ -1100,6 +1101,7 @@ function receipt(list){
 }
 $("f").addEventListener("submit", function(e){
   e.preventDefault();
+  if (typeof SHOP_CLOSED !== "undefined" && SHOP_CLOSED) { $("err").textContent = $("closedmsg").textContent || "We’re not taking orders right now."; return; }
   var list = items();
   if (!barCount() && !list.length) { $("err").textContent = (typeof COMING_SOON_DESIGNS !== "undefined" && COMING_SOON_DESIGNS) ? "Type a name in Keychain Clicker Bar and tap Add to order." : "Add a name in Keychain Clicker Bar or an item in Available Clicker Designs."; return; }
   var nm = $("nm").value.trim(), ph = $("ph").value.trim(), em = $("em").value.trim();
@@ -1181,6 +1183,29 @@ if (NOTICE) { $("notice").textContent = NOTICE; $("notice").hidden = false; }
 $("pickbox").textContent = PICKUP_NOTE; $("pickbox").hidden = deliv !== "pick";
 if (!BAR_IN_STOCK) { $("sold").hidden = false; $("build").hidden = true; }
 drawBases(); drawBar(); drawDesigns(); drawPays(); drawCart(); update(); tab("bar");
+
+/* ---------- live shop switches from the Settings tab of the order sheet ---------- */
+var SHOP_CLOSED = false;
+function applyShop(d){
+  if (!d || !d.ok) return;
+  var names = CAPC.map(function(c){ return c[0]; });
+  var out = (d.soldOut || []).map(function(x){
+    var k = String(x).trim().toLowerCase();
+    for (var i = 0; i < names.length; i++) if (names[i].toLowerCase() === k) return names[i];
+    return null;
+  }).filter(Boolean);
+  OUT_COLORS = out;
+  okBases = BASES.filter(function(b){ return !isOut(b); });
+  if (isOut(base) && okBases.length) base = okBases[0];
+  for (var i = 0; i < colors.length; i++) if (isOut(colors[i])) colors[i] = defColor(i);
+  var note = String(d.notice || "").trim() || NOTICE;
+  $("notice").textContent = note; $("notice").hidden = !note;
+  SHOP_CLOSED = d.open === false;
+  $("closed").hidden = !SHOP_CLOSED;
+  $("closedmsg").textContent = d.closedMessage || "We’re not taking orders right now. Check back soon!";
+  try { drawBases(); drawBar(); drawCart(); update(); } catch (err) {}
+}
+if (ORDER_SHEET_URL) fetch(ORDER_SHEET_URL + "?action=shop&t=" + Date.now()).then(function(r){ return r.json(); }).then(applyShop).catch(function(){});
 </script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
