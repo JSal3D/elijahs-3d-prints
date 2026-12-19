@@ -247,15 +247,14 @@ function showModal(msg){
   mv.appendChild(m);
 }
 /* one-tap "order ready" text: the wording lives here (ask Claude to change it) */
-var READY_TEXT_PICKUP = "Hi {name}! Your Elijah’s 3D Prints order {code} is ready 🧡\n\nPickup is at our home in Alice, TX. The address is:\n{pickup}\n\nLet me know what time works for you!";
+var READY_TEXT_PICKUP = "Hi {name}! Your Elijah’s 3D Prints order {code} is ready 🧡\n\nPickup is at our home in Alice, TX. The address is: ";
 var READY_TEXT_SHIP = "Hi {name}! Your Elijah’s 3D Prints order {code} is ready and will ship out soon to:\n{address}\n\nThank you for ordering! 🧡";
 function readyText(o){
   var ship = /^ship/i.test(o.delivery || "");
   return (ship ? READY_TEXT_SHIP : READY_TEXT_PICKUP)
     .replace(/\{name\}/g, String(o.name || "").trim().split(/\s+/)[0] || "there")
     .replace(/\{code\}/g, o.order.slice(-4))
-    .replace(/\{address\}/g, o.address || "")
-    .replace(/\{pickup\}/g, load("e3d_pickup_addr") || "[add pickup address]");
+    .replace(/\{address\}/g, o.address || "");
 }
 function smsHref(digits, body){
   var ios = /iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent) && "ontouchend" in document;
@@ -264,21 +263,6 @@ function smsHref(digits, body){
 function readyBox(o, digits){
   var box = el("section", "ready"), t = readyText(o);
   box.appendChild(el("h3", null, "Let them know it’s ready"));
-  if (!/^ship/i.test(o.delivery || "")) {
-    var saved = load("e3d_pickup_addr") || "";
-    var pf = el("form", "pick");
-    var lab = el("label", null, "Your pickup address (saved on this device only)");
-    var inp = el("textarea"); inp.rows = 2; inp.value = saved; inp.placeholder = "Street, City, State ZIP";
-    inp.style.cssText = "display:block;width:100%;box-sizing:border-box;margin-top:4px;font:inherit;border:2px solid #111;border-radius:10px;padding:8px;resize:vertical";
-    lab.style.cssText = "font-weight:700;font-size:.9rem;display:block";
-    lab.appendChild(inp); pf.appendChild(lab);
-    var sv = el("button", null, saved ? "Update address" : "Save address"); sv.type = "submit";
-    sv.style.cssText = "margin-top:6px;font:700 .95rem var(--disp);border:2px solid #111;border-radius:10px;background:#fff;padding:8px 14px;min-height:40px;cursor:pointer";
-    pf.appendChild(sv);
-    pf.addEventListener("submit", function(e){ e.preventDefault(); store("e3d_pickup_addr", inp.value.trim() || null); showModal("Pickup address saved on this device."); });
-    if (saved) { var d0 = el("details"); d0.appendChild(el("summary", null, "Pickup address")); d0.appendChild(pf); box.appendChild(d0); }
-    else box.appendChild(pf);
-  }
   box.appendChild(el("div", "msgbox", t));
   var a = el("div", "acts");
   var tx = el("a", null, "💬 Text “ready” message"); tx.href = smsHref(digits, t); a.appendChild(tx);
@@ -290,7 +274,7 @@ function readyBox(o, digits){
   });
   a.appendChild(cp);
   box.appendChild(a);
-  box.appendChild(el("p", "age", /^ship/i.test(o.delivery || "") ? "Opens your texting app with the message ready. Tap Send." : (load("e3d_pickup_addr") ? "Opens your texting app with the message ready. Tap Send." : "Save your pickup address above first.") + " For Google Voice, copy it and paste it there."));
+  box.appendChild(el("p", "age", /^ship/i.test(o.delivery || "") ? "Opens your texting app with the message ready. Tap Send." : "Opens your texting app with the message ready. Add the address, then tap Send. For Google Voice, copy it and paste it there."));
   return box;
 }
 function fallbackCopy(t){
