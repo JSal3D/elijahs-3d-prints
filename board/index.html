@@ -68,6 +68,11 @@ h1,h2{font-family:var(--disp);margin:0}
 .kv2 dt{color:var(--mute);font-weight:500}
 .kv2 dd{margin:0;font-weight:700;white-space:pre-line;overflow-wrap:anywhere}
 .acts{display:flex;flex-wrap:wrap;gap:8px}
+.ready{border:3px solid var(--edge);border-radius:16px;background:#E7F6EC;padding:12px;display:flex;flex-direction:column;gap:10px}
+.ready h3{margin:0;font:700 1.1rem var(--disp)}
+.ready .msgbox{white-space:pre-wrap;background:#fff;border:2px dashed #9bbfa6;border-radius:12px;padding:10px;font-size:.95rem}
+.ready .acts a,.ready .acts button{font:700 1rem var(--disp);color:#111;text-decoration:none;border:2px solid var(--edge);border-radius:12px;box-shadow:0 3px 0 var(--edge);padding:10px 16px;background:var(--or);cursor:pointer;min-height:44px}
+.ready .acts button{background:#fff}
 .acts a{font:600 .95rem var(--disp);color:#111;text-decoration:none;border:2px solid var(--edge);border-radius:12px;box-shadow:0 3px 0 var(--edge);padding:8px 14px;background:#fff}
 .full{white-space:pre-wrap;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;background:#F5F7FC;border:2px dashed #bbb;border-radius:12px;padding:10px;margin:0;max-height:320px;overflow:auto}
 details summary{cursor:pointer;font-weight:700}
@@ -237,9 +242,46 @@ function showModal(msg){
   }
   if (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(o.email || "")) { var em = el("a", null, "✉️ Email"); em.href = "mailto:" + o.email + "?subject=" + encodeURIComponent("Your Elijah’s 3D Prints order " + o.order.slice(-4)); acts.appendChild(em); }
   if (acts.children.length) m.appendChild(acts);
+  if (o.status === "Ready" && digits.length >= 10) m.appendChild(readyBox(o, digits));
   if (o.text) { var det = el("details"); det.appendChild(el("summary", null, "Full order")); det.appendChild(el("pre", "full", o.text)); m.appendChild(det); }
   mv.appendChild(m);
 }
+/* one-tap "order ready" text: the wording lives here (ask Claude to change it) */
+var READY_TEXT_PICKUP = "Hi {name}! Your Elijah’s 3D Prints order {code} is ready 🧡\n\nPickup is at our home in Alice, TX. The address is: ";
+var READY_TEXT_SHIP = "Hi {name}! Your Elijah’s 3D Prints order {code} is ready and will ship out soon to:\n{address}\n\nThank you for ordering! 🧡";
+function readyText(o){
+  var ship = /^ship/i.test(o.delivery || "");
+  return (ship ? READY_TEXT_SHIP : READY_TEXT_PICKUP)
+    .replace(/\{name\}/g, String(o.name || "").trim().split(/\s+/)[0] || "there")
+    .replace(/\{code\}/g, o.order.slice(-4))
+    .replace(/\{address\}/g, o.address || "");
+}
+function smsHref(digits, body){
+  var ios = /iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent) && "ontouchend" in document;
+  return "sms:" + (digits.length === 10 ? "+1" + digits : "+" + digits) + (ios ? "&" : "?") + "body=" + encodeURIComponent(body);
+}
+function readyBox(o, digits){
+  var box = el("section", "ready"), t = readyText(o);
+  box.appendChild(el("h3", null, "Let them know it’s ready"));
+  box.appendChild(el("div", "msgbox", t));
+  var a = el("div", "acts");
+  var tx = el("a", null, "💬 Text “ready” message"); tx.href = smsHref(digits, t); a.appendChild(tx);
+  var cp = el("button", null, "📋 Copy message"); cp.type = "button";
+  cp.addEventListener("click", function(){
+    var done = function(){ cp.textContent = "✓ Copied"; setTimeout(function(){ cp.textContent = "📋 Copy message"; }, 2000); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function(){ fallbackCopy(t); done(); });
+    else { fallbackCopy(t); done(); }
+  });
+  a.appendChild(cp);
+  box.appendChild(a);
+  box.appendChild(el("p", "age", /^ship/i.test(o.delivery || "") ? "Opens your texting app with the message ready. Tap Send." : "Opens your texting app with the message ready. Add the address, then tap Send. For Google Voice, copy it and paste it there."));
+  return box;
+}
+function fallbackCopy(t){
+  var ta = document.createElement("textarea"); ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0";
+  document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch (e) {} document.body.removeChild(ta);
+}
+
 function setStatus(o, st){
   SAVING = true; showModal("Saving…");
   fetch(ORDER_SHEET_URL + "?action=setstatus&key=" + encodeURIComponent(KEY) + "&order=" + encodeURIComponent(o.order) + "&status=" + encodeURIComponent(st) + "&t=" + Date.now())
