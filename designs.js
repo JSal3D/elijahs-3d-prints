@@ -17,6 +17,12 @@ window.E3D_DESIGNS = [
    note: "Purple daisy lunchbox with a thermos, nuggets, strawberries and a cookie."},
   {name: "Bento Lunchbox Clicker Purple with Thermos - Crackers", price: 15, inStock: true, stock: 1, img: "bento-purple-crackers.jpg",
    note: "Purple daisy lunchbox with a thermos, crackers, cheese, lunch meat and berries."},
+  {name: "Blue Lunchable - Chicken Nuggets Clicker", price: 10, inStock: true, stock: 1, img: "lunch-blue-nugget.jpg",
+   note: "A blue lunch tray with nuggets, strawberries and a cookie."},
+  {name: "Blue Lunchable - Cracker Clicker", price: 10, inStock: true, stock: 2, img: "lunch-blue-crackers.jpg",
+   note: "A blue lunch tray with crackers, cheese, lunch meat and a cookie."},
+  {name: "Pink Lunchable - Cracker Clicker", price: 10, inStock: true, stock: 1, img: "lunch-pink-crackers.jpg",
+   note: "A pink lunch tray with crackers, cheese, lunch meat and a cookie."},
   // soon: true shows "Coming soon" (can't be ordered). Remove soon and add stock when ready.
   {name: "Cereal with Spoon - Lucky Charms", price: 10, inStock: true, soon: true, img: "cereal-lucky-charms.jpg",
    note: "A bowl of cereal with colorful marshmallows and a little spoon."},
