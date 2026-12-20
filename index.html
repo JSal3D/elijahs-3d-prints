@@ -1034,7 +1034,17 @@ if (COMING_SOON_DESIGNS) {
     bt.addEventListener("keyup", function(e){ if (e.key === " " || e.key === "Enter") up(); });
   })();
 } else {
-  $("tdes").addEventListener("click", function(){ tab("des"); });
+  /* Available Clicker Designs makes the softer "silent switch" thock sound, then opens the designs */
+  (function(){
+    var bt = $("tdes"), down = false;
+    function dn(){ if (down) return; down = true; snd(0); if (navigator.vibrate) navigator.vibrate(8); }
+    function up(){ if (!down) return; down = false; rel(0); }
+    bt.addEventListener("pointerdown", dn);
+    bt.addEventListener("pointerup", up); bt.addEventListener("pointerleave", up); bt.addEventListener("pointercancel", up);
+    bt.addEventListener("keydown", function(e){ if (e.key === " " || e.key === "Enter") dn(); });
+    bt.addEventListener("keyup", function(e){ if (e.key === " " || e.key === "Enter") up(); });
+    bt.addEventListener("click", function(){ tab("des"); });
+  })();
 }
 
 /* ---------- order ---------- */
