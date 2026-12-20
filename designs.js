@@ -23,10 +23,11 @@ window.E3D_DESIGNS = [
    note: "A blue lunch tray with crackers, cheese, lunch meat and a cookie."},
   {name: "Pink Lunchable - Cracker Clicker", price: 10, inStock: true, stock: 1, img: "lunch-pink-crackers.jpg",
    note: "A pink lunch tray with crackers, cheese, lunch meat and a cookie."},
-  // soon: true shows "Coming soon" (can't be ordered). Remove soon and add stock when ready.
-  {name: "Cereal with Spoon - Lucky Charms", price: 10, inStock: true, soon: true, img: "cereal-lucky-charms.jpg",
+  // madeToOrder: true = no stock count, customers can still order (shows "Made to order").
+  // soon: true = shows "Coming soon" and can't be ordered.
+  {name: "Cereal with Spoon - Lucky Charms", price: 10, inStock: true, madeToOrder: true, img: "cereal-lucky-charms.jpg",
    note: "A bowl of cereal with colorful marshmallows and a little spoon."},
-  {name: "Cereal with Spoon - Coco Puffs", price: 10, inStock: true, soon: true, img: "cereal-coco-puffs.jpg",
+  {name: "Cereal with Spoon - Coco Puffs", price: 10, inStock: true, madeToOrder: true, img: "cereal-coco-puffs.jpg",
    note: "A blue bowl of chocolate puffs with a little spoon."},
   {name: "Eyeshadow Palette Clicker", price: 8, inStock: true, stock: 6, img: "eyeshadow-clicker.jpg",
    note: "A mini eyeshadow palette with 4 clicky shades to press."},
@@ -67,9 +68,12 @@ window.E3D_DESIGNS = [
   {name: "AF1 White/Pink Shoe Clicker", price: 10, inStock: true, stock: 6, img: "af1-white-pink.jpg",
    note: "A white sneaker with pink details and a pink striped sock. Press the sock to click."},
   {name: "AF1 White/Black Shoe Clicker", price: 10, inStock: true, stock: 6, img: "af1-white-black.jpg",
-   note: "A white sneaker with black details and a black striped sock. Press the sock to click."}
+   note: "A white sneaker with black details and a black striped sock. Press the sock to click."},
+  {name: "AJ Shoebox Clicker", price: 3, inStock: true, madeToOrder: true, img: "aj-shoebox-clicker.jpg",
+   note: "A mini black sneaker box with a red logo on the lid."},
+  {name: "N1KE Shoebox Clicker", price: 3, inStock: true, madeToOrder: true, img: "n1ke-shoebox-clicker.jpg",
+   note: "A mini orange sneaker box with a white logo on the lid."}
   // Not selling yet (move back up when ready):
   // {name: "Shoe with sock", price: 8,  inStock: true},
-  // {name: "N1KE Shoebox Clicker", price: 7, inStock: true},
   // {name: "Custom clicker", price: 14, inStock: true}
 ];
