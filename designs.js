@@ -13,9 +13,9 @@ window.E3D_DESIGNS = [
    note: "A softball in a brown glove. Press the ball to click."},
   {name: "Softball Glove Clicker (Beige/Tan)", price: 7, inStock: true, stock: 7, img: "glove-clicker-tan.jpg",
    note: "A softball in a beige/tan glove. Press the ball to click."},
-  {name: "Duck Backpack Buddy", price: 13, inStock: true, stock: 5, img: "duck-backpack-buddy.jpg",
+  {name: "Duck Backpack Buddy Clicker", price: 13, inStock: true, stock: 5, img: "duck-backpack-buddy.jpg",
    note: "A little duck peeking out of a bubble backpack."},
-  {name: "Parrot Backpack Buddy", price: 13, inStock: true, stock: 5, img: "parrot-backpack-buddy.jpg",
+  {name: "Parrot Backpack Buddy Clicker", price: 13, inStock: true, stock: 5, img: "parrot-backpack-buddy.jpg",
    note: "A colorful parrot peeking out of a bubble backpack."}
   // Not selling yet (move back up when ready):
   // {name: "Shoe with sock", price: 8,  inStock: true},
