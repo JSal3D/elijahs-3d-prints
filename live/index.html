@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Live Sales – Elijah’s 3D Prints</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#FF6A1A">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#E9EDF7;--card:#fff;--ink:#111;--mute:#4A4F5C;--edge:#111;--or:#FF6A1A;--ok:#1f8a4c;--bad:#B42318;--disp:Fredoka,ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "DM Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+[hidden]{display:none!important}
+h1,h2,h3{font-family:var(--disp);margin:0}
+button,input,select,textarea{font:inherit;color:var(--ink)}
+.top{position:sticky;top:0;z-index:5;background:var(--or);border-bottom:3px solid var(--edge);padding:10px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.top h1{font-size:1.4rem;flex:1;min-width:120px}
+.livedot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#E0201B;margin-right:6px;box-shadow:0 0 0 2px #fff}
+.tot{background:#111;color:#fff;border-radius:14px;padding:6px 12px;font:700 1.25rem var(--disp);text-align:right;line-height:1.1}
+.tot small{display:block;font:500 .72rem "DM Sans",sans-serif;color:#ddd}
+main{max-width:720px;margin:0 auto;padding:14px;display:flex;flex-direction:column;gap:14px}
+.card{background:var(--card);border:2px solid var(--edge);border-radius:18px;box-shadow:3px 3px 0 var(--edge);padding:14px;display:flex;flex-direction:column;gap:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+label.f{display:grid;gap:4px;font-weight:700;font-size:.85rem;flex:1;min-width:140px}
+input,select,textarea{background:#F5F7FC;border:2px solid var(--edge);border-radius:12px;padding:0 12px;min-height:48px;width:100%}
+textarea{padding:10px 12px;min-height:60px;resize:vertical}
+.seg{display:flex;border:2px solid var(--edge);border-radius:12px;overflow:hidden;min-height:48px}
+.seg button{flex:1;border:0;background:#fff;font:700 .95rem var(--disp);padding:0 14px;cursor:pointer;min-width:84px}
+.seg button+button{border-left:2px solid var(--edge)}
+.seg button[aria-pressed="true"].paid{background:var(--ok);color:#fff}
+.seg button[aria-pressed="true"].unpaid{background:#FDE7E7;color:var(--bad)}
+.btn{font:700 1rem var(--disp);border:2px solid var(--edge);border-radius:12px;box-shadow:0 3px 0 var(--edge);background:#fff;min-height:48px;padding:0 16px;cursor:pointer}
+.btn.or{background:var(--or)}
+.btn.dark{background:#111;color:#fff}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--edge)}
+.btn:disabled{opacity:.5;cursor:default}
+.hint{color:var(--mute);font-size:.85rem}
+.msg{font-weight:700;font-size:.9rem;min-height:1.2em}
+.msg.bad{color:var(--bad)}
+.msg:empty{display:none}
+.cust{border:2px solid var(--edge);border-radius:16px;background:#fff;overflow:hidden}
+.ch{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;width:100%;border:0;background:transparent;text-align:left}
+.ch .nm{font:700 1.15rem var(--disp);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch .amt{font:700 1.25rem var(--disp)}
+.pill{font-size:.75rem;font-weight:700;border:2px solid var(--edge);border-radius:999px;padding:1px 8px;white-space:nowrap}
+.pill.paid{background:var(--ok);color:#fff}
+.pill.unpaid{background:#FDE7E7;color:var(--bad)}
+.pill.saved{background:#E7F0FF}
+.cust.open{box-shadow:0 0 0 4px var(--or)}
+.cb{border-top:2px dashed #bbb;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.items{display:flex;flex-direction:column;gap:8px}
+.it{display:flex;align-items:center;gap:8px;border:2px solid var(--edge);border-radius:12px;padding:8px 10px}
+.it .in{flex:1;min-width:0}
+.it .in b{display:block;font:600 1rem var(--disp);line-height:1.2}
+.it .in span{font-size:.8rem;color:var(--mute)}
+.step{display:flex;align-items:center;gap:6px}
+.step button{width:44px;height:44px;border:2px solid var(--edge);border-radius:12px;background:#fff;font:700 1.3rem var(--disp);cursor:pointer;box-shadow:0 2px 0 var(--edge)}
+.step button.add{background:var(--or)}
+.step button:disabled{opacity:.35;cursor:default}
+.step .q{min-width:26px;text-align:center;font:700 1.2rem var(--disp)}
+.ctot{display:flex;justify-content:space-between;align-items:baseline;font:700 1.3rem var(--disp)}
+.empty{color:var(--mute);text-align:center;padding:10px}
+.gate{max-width:420px;margin:40px auto;padding:0 16px}
+.small{font-size:.8rem}
+details summary{cursor:pointer;font-weight:700}
+.del{color:var(--bad);background:none;border:0;font-weight:700;cursor:pointer;padding:8px 0;text-align:left}
+</style>
+</head>
+<body>
+
+<div class="gate" id="gate" hidden>
+<form class="card" id="gf">
+<h1 style="font-size:1.6rem">Live Sales</h1>
+<p class="hint">Enter your Orders Board key. It’s saved on this device only.</p>
+<input id="gk" type="password" autocomplete="off" placeholder="Board key" aria-label="Board key">
+<button class="btn or" type="submit">Open</button>
+<p class="msg bad" id="gmsg"></p>
+</form>
+</div>
+
+<div id="app" hidden>
+<header class="top">
+<h1><span class="livedot" aria-hidden="true"></span>Live Sales</h1>
+<div class="tot" aria-live="polite"><span id="grand">$0</span><small id="grandsub">0 customers</small></div>
+</header>
+
+<main>
+<form class="card" id="addf" novalidate>
+<h2 style="font-size:1.15rem">New customer</h2>
+<div class="row">
+<label class="f">Name from the Live<input id="cn" autocomplete="off" autocapitalize="words" placeholder="e.g. Brittany S."></label>
+<label class="f" style="max-width:190px">Payment<select id="cp">
+<option value="">Choose…</option>
+<option>Cash App</option><option>Venmo</option><option>Apple Pay</option><option>Cash</option><option>Other</option>
+</select></label>
+</div>
+<div class="row">
+<div class="seg" role="group" aria-label="Paid or unpaid">
+<button type="button" class="unpaid" id="nUnpaid" aria-pressed="true">Unpaid</button>
+<button type="button" class="paid" id="nPaid" aria-pressed="false">Paid</button>
+</div>
+<button class="btn or" type="submit" style="flex:1">+ Add customer</button>
+</div>
+<p class="msg bad" id="addmsg"></p>
+</form>
+
+<section class="card">
+<div class="row" style="justify-content:space-between;align-items:center">
+<h2 style="font-size:1.15rem">Customers</h2>
+<span class="hint small" id="stockline"></span>
+</div>
+<div id="list" style="display:flex;flex-direction:column;gap:10px"></div>
+</section>
+
+<section class="card">
+<h2 style="font-size:1.15rem">Items for this Live</h2>
+<p class="hint">These show as quick-add buttons for every customer. Add your Live specials here, like mini butters or lunch boxes.</p>
+<div id="cat" class="items"></div>
+<form class="row" id="catf" novalidate>
+<label class="f">Item name<input id="inm" autocomplete="off" placeholder="e.g. Mini butter clicker"></label>
+<label class="f" style="max-width:120px">Price ($)<input id="ipr" inputmode="decimal" placeholder="5"></label>
+<button class="btn" type="submit">Add item</button>
+</form>
+<p class="msg bad" id="catmsg"></p>
+</section>
+
+<section class="card">
+<h2 style="font-size:1.15rem">When the Live is over</h2>
+<p class="hint">Save each customer as an order in your order sheet. Stock goes down, and the orders show on your Orders Board (Paid ones already marked Paid).</p>
+<button class="btn dark" id="saveall" type="button">Save all to Orders</button>
+<p class="msg" id="savemsg" aria-live="polite"></p>
+<details>
+<summary>Start a new Live</summary>
+<p class="hint">Clears this list from this device. Saved orders stay in your sheet.</p>
+<button class="btn" id="clearlive" type="button">Clear customers</button>
+</details>
+</section>
+<p class="hint small" style="text-align:center">Everything is kept on this device as you go, so a refresh won’t lose it. <a href="/board/">Orders Board</a></p>
+</main>
+</div>
+
+<script>
+var ORDER_SHEET_URL = "https://script.google.com/macros/s/AKfycbwLC21gwD1JWAfRKAXw_LF--RJCtioLkQyRdV9nXDSqGxnPBE96UzcAObjuIMRIJaQA4Q/exec";
+var DEFAULT_ITEMS = [{name: "Mini Mystery Dumpling Clicker", price: 5}];
+var KEY = "", S = {customers: [], items: null, open: null}, STOCK = {}, newPaid = false;
+
+function $(id){ return document.getElementById(id); }
+function el(t, c, x){ var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+function store(k, v){ try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+function load(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }
+function money(n){ n = Math.round(n * 100) / 100; return "$" + (n % 1 ? n.toFixed(2) : String(n)); }
+function save(){ store("e3d_live", JSON.stringify(S)); }
+function items(){ return S.items || DEFAULT_ITEMS; }
+function find(id){ for (var i = 0; i < S.customers.length; i++) if (S.customers[i].id === id) return S.customers[i]; return null; }
+function custTotal(c){ var t = 0; Object.keys(c.qty).forEach(function(n){ var it = items().filter(function(x){ return x.name === n; })[0]; t += (c.qty[n] || 0) * (it ? it.price : (c.price && c.price[n]) || 0); }); return t; }
+function priceOf(c, n){ var it = items().filter(function(x){ return x.name === n; })[0]; return it ? it.price : (c.price && c.price[n]) || 0; }
+function newNum(){
+  var d = new Date(), A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", r = "", i, rnd = new Uint8Array(4);
+  crypto.getRandomValues(rnd); for (i = 0; i < 4; i++) r += A.charAt(rnd[i] % A.length);
+  return "E3D-" + ("0" + (d.getMonth() + 1)).slice(-2) + ("0" + d.getDate()).slice(-2) + String(d.getFullYear()).slice(-2) + "-" + r;
+}
+/* units of a stocked item still unsaved in this Live (saved ones are already out of the sheet's count) */
+function pending(name){ var n = 0; S.customers.forEach(function(c){ if (!c.saved) n += c.qty[name] || 0; }); return n; }
+function left(name){ return (name in STOCK) ? Math.max(0, STOCK[name] - pending(name)) : null; }
+
+function render(){
+  var grand = 0, paid = 0, unpaid = 0;
+  S.customers.forEach(function(c){ var t = custTotal(c); grand += t; if (c.paid) paid += t; else unpaid += t; });
+  $("grand").textContent = money(grand);
+  $("grandsub").textContent = S.customers.length + " customer" + (S.customers.length === 1 ? "" : "s") + " · " + money(paid) + " paid · " + money(unpaid) + " unpaid";
+  var sl = Object.keys(STOCK).filter(function(n){ return items().some(function(i){ return i.name === n; }); })
+    .map(function(n){ return n.replace("Mini Mystery ", "") + ": " + left(n) + " left"; });
+  $("stockline").textContent = sl.join(" · ");
+
+  var host = $("list"); host.textContent = "";
+  if (!S.customers.length) host.appendChild(el("p", "empty", "No customers yet. Add the first name from the Live above."));
+  S.customers.slice().reverse().forEach(function(c){
+    var box = el("div", "cust" + (S.open === c.id ? " open" : ""));
+    var h = el("button", "ch"); h.type = "button"; h.setAttribute("aria-expanded", S.open === c.id ? "true" : "false");
+    h.appendChild(el("span", "nm", c.name));
+    h.appendChild(el("span", "pill " + (c.paid ? "paid" : "unpaid"), c.paid ? "Paid" : "Unpaid"));
+    if (c.saved) h.appendChild(el("span", "pill saved", "Saved " + c.saved.slice(-4)));
+    h.appendChild(el("span", "amt", money(custTotal(c))));
+    h.addEventListener("click", function(){ S.open = S.open === c.id ? null : c.id; save(); render(); });
+    box.appendChild(h);
+    if (S.open === c.id) box.appendChild(body(c));
+    host.appendChild(box);
+  });
+
+  var cat = $("cat"); cat.textContent = "";
+  items().forEach(function(it, i){
+    var r = el("div", "it"), inf = el("div", "in");
+    inf.appendChild(el("b", null, it.name));
+    var l = left(it.name); inf.appendChild(el("span", null, money(it.price) + (l != null ? " · " + l + " in stock" : "")));
+    r.appendChild(inf);
+    if (!pending(it.name) && !S.customers.some(function(c){ return c.qty[it.name]; })) {
+      var x = el("button", "del", "Remove"); x.type = "button";
+      x.addEventListener("click", function(){ var a = items().slice(); a.splice(i, 1); S.items = a; save(); render(); });
+      r.appendChild(x);
+    }
+    cat.appendChild(r);
+  });
+}
+
+function body(c){
+  var b = el("div", "cb");
+  var top = el("div", "row");
+  var pl = el("label", "f"); pl.style.maxWidth = "190px"; pl.appendChild(document.createTextNode("Payment"));
+  var sel = el("select"); ["Cash App", "Venmo", "Apple Pay", "Cash", "Other"].forEach(function(p){ var o = el("option", null, p); if (p === c.pay) o.selected = true; sel.appendChild(o); });
+  sel.addEventListener("change", function(){ c.pay = sel.value; save(); });
+  pl.appendChild(sel); top.appendChild(pl);
+  var seg = el("div", "seg"); seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Paid or unpaid");
+  ["Unpaid", "Paid"].forEach(function(lbl){
+    var bt = el("button", lbl.toLowerCase(), lbl); bt.type = "button"; bt.setAttribute("aria-pressed", (lbl === "Paid") === !!c.paid ? "true" : "false");
+    bt.addEventListener("click", function(){ setPaid(c, lbl === "Paid"); });
+    seg.appendChild(bt);
+  });
+  top.appendChild(seg); b.appendChild(top);
+
+  var list = el("div", "items");
+  items().forEach(function(it){
+    var q = c.qty[it.name] || 0, r = el("div", "it"), inf = el("div", "in");
+    inf.appendChild(el("b", null, it.name)); inf.appendChild(el("span", null, money(it.price) + " each" + (q ? " · " + money(q * it.price) : "")));
+    r.appendChild(inf);
+    var st = el("div", "step");
+    var mn = el("button", null, "−"); mn.type = "button"; mn.setAttribute("aria-label", "Remove one " + it.name); mn.disabled = !q || !!c.saved;
+    var qq = el("span", "q", String(q));
+    var pl2 = el("button", "add", "+"); pl2.type = "button"; pl2.setAttribute("aria-label", "Add one " + it.name);
+    var l = left(it.name); pl2.disabled = !!c.saved || (l != null && l <= 0);
+    mn.addEventListener("click", function(){ c.qty[it.name] = Math.max(0, q - 1); if (!c.qty[it.name]) delete c.qty[it.name]; save(); render(); });
+    pl2.addEventListener("click", function(){ c.qty[it.name] = q + 1; save(); render(); });
+    st.appendChild(mn); st.appendChild(qq); st.appendChild(pl2); r.appendChild(st); list.appendChild(r);
+  });
+  b.appendChild(list);
+  var ct = el("div", "ctot"); ct.appendChild(el("span", null, "Total")); ct.appendChild(el("span", null, money(custTotal(c)))); b.appendChild(ct);
+
+  var nl = el("label", "f"); nl.appendChild(document.createTextNode("Notes (phone, pickup or ship, anything)"));
+  var nt = el("textarea"); nt.value = c.notes || ""; nt.rows = 2; nt.disabled = !!c.saved;
+  nt.addEventListener("input", function(){ c.notes = nt.value; save(); });
+  nl.appendChild(nt); b.appendChild(nl);
+
+  var m = el("p", "msg"); m.id = "cmsg-" + c.id; b.appendChild(m);
+  if (c.saved) b.appendChild(el("p", "hint", "Saved as order " + c.saved + ". Items are locked; Paid/Unpaid still updates the order."));
+  else {
+    var sv = el("button", "btn dark", "Save this order"); sv.type = "button"; sv.disabled = !custTotal(c);
+    sv.addEventListener("click", function(){ saveCust(c).then(render); });
+    b.appendChild(sv);
+    var del = el("button", "del", "Remove " + c.name); del.type = "button";
+    del.addEventListener("click", function(){ if (confirm("Remove " + c.name + " from this Live?")) { S.customers = S.customers.filter(function(x){ return x !== c; }); S.open = null; save(); render(); } });
+    b.appendChild(del);
+  }
+  return b;
+}
+
+function setPaid(c, v){
+  c.paid = v; save(); render();
+  if (c.saved) setStatus(c.saved, v ? "Paid" : "New").then(function(ok){ var m = $("cmsg-" + c.id); if (m) m.textContent = ok ? "Order " + c.saved.slice(-4) + " marked " + (v ? "Paid" : "Unpaid") + "." : "Couldn’t update the order. Change it on the Orders Board."; });
+}
+
+function setStatus(order, st){
+  return fetch(ORDER_SHEET_URL + "?action=setstatus&key=" + encodeURIComponent(KEY) + "&order=" + encodeURIComponent(order) + "&status=" + encodeURIComponent(st) + "&t=" + Date.now())
+    .then(function(r){ return r.json(); }).then(function(d){ return !!(d && d.ok); }).catch(function(){ return false; });
+}
+
+function orderText(c, num, when){
+  var lines = ["Order for Elijah’s 3D Prints (Facebook Live)", "Order #" + num, "Placed: " + when, ""];
+  Object.keys(c.qty).forEach(function(n){ lines.push(c.qty[n] + " x " + n + " (" + money(priceOf(c, n) * c.qty[n]) + ")"); });
+  lines.push("", "Total: " + money(custTotal(c)), "", "Payment: " + (c.pay || "Not chosen") + (c.paid ? " (PAID)" : " (not paid yet)"), "Name: " + c.name);
+  if (c.notes) lines.push("Notes: " + c.notes);
+  return lines.join("\n");
+}
+
+function saveCust(c){
+  if (c.saved || !custTotal(c)) return Promise.resolve(true);
+  var num = newNum(), when = new Date().toLocaleString([], {month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit"});
+  var d = {
+    order: num, placed: when, name: c.name, phone: (String(c.notes || "").match(/(\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}/) || [""])[0],
+    email: "", notes: "Facebook Live" + (c.notes ? " · " + c.notes : ""),
+    items: Object.keys(c.qty).map(function(n){ return c.qty[n] + " x " + n; }).join("\n"),
+    total: money(custTotal(c)), delivery: /ship/i.test(c.notes || "") ? "Ship" : "Pickup (Alice, TX)", address: "",
+    payment: c.pay || "Not chosen", text: orderText(c, num, when)
+  };
+  var m = $("cmsg-" + c.id); if (m) m.textContent = "Saving…";
+  return fetch(ORDER_SHEET_URL, {method: "POST", mode: "no-cors", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify(d)})
+    .then(function(){
+      c.saved = num; save();
+      // confirm it landed (and mark Paid) using the board key
+      return new Promise(function(r){ setTimeout(r, 1200); }).then(function(){ return setStatus(num, c.paid ? "Paid" : "New"); });
+    })
+    .then(function(ok){
+      if (!ok) { c.saved = null; save(); }
+      var m2 = $("cmsg-" + c.id); if (m2) { m2.textContent = ok ? "Saved as order " + num.slice(-4) + "." : "Couldn’t save. Check your connection and try again."; m2.className = "msg" + (ok ? "" : " bad"); }
+      return ok;
+    })
+    .catch(function(){ var m3 = $("cmsg-" + c.id); if (m3) { m3.textContent = "Couldn’t save. Check your connection and try again."; m3.className = "msg bad"; } return false; });
+}
+
+function refreshStock(){
+  return fetch(ORDER_SHEET_URL + "?action=shop&t=" + Date.now()).then(function(r){ return r.json(); })
+    .then(function(d){ if (d && d.stock) { STOCK = d.stock; render(); } }).catch(function(){});
+}
+
+function start(){
+  $("gate").hidden = true; $("app").hidden = false;
+  try { var s = JSON.parse(load("e3d_live") || "null"); if (s && Array.isArray(s.customers)) S = s; } catch (e) {}
+  render(); refreshStock(); setInterval(refreshStock, 60000);
+}
+function showGate(msg){ $("app").hidden = true; $("gate").hidden = false; $("gmsg").textContent = msg || ""; }
+
+$("gf").addEventListener("submit", function(e){
+  e.preventDefault();
+  var k = $("gk").value.trim(); if (!k) return;
+  $("gmsg").textContent = "Checking…";
+  fetch(ORDER_SHEET_URL + "?action=board&key=" + encodeURIComponent(k) + "&t=" + Date.now()).then(function(r){ return r.json(); })
+    .then(function(d){ if (d && d.ok) { KEY = k; store("e3d_board_key", k); start(); } else $("gmsg").textContent = "That key didn’t work."; })
+    .catch(function(){ $("gmsg").textContent = "Couldn’t check the key. Try again."; });
+});
+$("nPaid").addEventListener("click", function(){ newPaid = true; this.setAttribute("aria-pressed", "true"); $("nUnpaid").setAttribute("aria-pressed", "false"); });
+$("nUnpaid").addEventListener("click", function(){ newPaid = false; this.setAttribute("aria-pressed", "true"); $("nPaid").setAttribute("aria-pressed", "false"); });
+$("addf").addEventListener("submit", function(e){
+  e.preventDefault();
+  var n = $("cn").value.trim();
+  if (!n) { $("addmsg").textContent = "Add their name."; $("cn").focus(); return; }
+  $("addmsg").textContent = "";
+  var c = {id: String(Date.now()) + Math.random().toString(36).slice(2, 6), name: n, pay: $("cp").value, paid: newPaid, qty: {}, notes: "", saved: null};
+  S.customers.push(c); S.open = c.id; save();
+  $("cn").value = ""; $("cp").value = ""; $("nUnpaid").click();
+  render();
+});
+$("catf").addEventListener("submit", function(e){
+  e.preventDefault();
+  var n = $("inm").value.trim(), p = parseFloat(String($("ipr").value).replace(/[^0-9.]/g, ""));
+  if (!n || !(p >= 0)) { $("catmsg").textContent = "Add an item name and a price."; return; }
+  if (items().some(function(i){ return i.name.toLowerCase() === n.toLowerCase(); })) { $("catmsg").textContent = "That item is already on the list."; return; }
+  $("catmsg").textContent = ""; S.items = items().concat([{name: n, price: p}]); save();
+  $("inm").value = ""; $("ipr").value = ""; render();
+});
+$("saveall").addEventListener("click", function(){
+  var todo = S.customers.filter(function(c){ return !c.saved && custTotal(c); });
+  if (!todo.length) { $("savemsg").textContent = "Nothing new to save."; return; }
+  var bt = this; bt.disabled = true; var ok = 0, i = 0;
+  (function next(){
+    if (i >= todo.length) { bt.disabled = false; $("savemsg").textContent = "Saved " + ok + " of " + todo.length + " orders." + (ok < todo.length ? " Try again for the rest." : ""); refreshStock(); render(); return; }
+    $("savemsg").textContent = "Saving " + (i + 1) + " of " + todo.length + "…";
+    saveCust(todo[i++]).then(function(r){ if (r) ok++; next(); });
+  })();
+});
+$("clearlive").addEventListener("click", function(){
+  var unsaved = S.customers.filter(function(c){ return !c.saved && custTotal(c); }).length;
+  if (!confirm(unsaved ? unsaved + " customer(s) aren’t saved yet and will be lost. Clear anyway?" : "Clear this Live’s customers from this device?")) return;
+  S.customers = []; S.open = null; save(); render();
+});
+
+(function(){
+  KEY = load("e3d_board_key") || "";
+  if (KEY) start(); else showGate("");
+})();
+</script>
+</body>
+</html>
