@@ -2,3 +2,4 @@ User-agent: *
 Disallow: /board/
 Disallow: /live/
 Disallow: /admin/
+Disallow: /inventory/

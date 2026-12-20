@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Inventory – Elijah’s 3D Prints</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#FF6A1A">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="/designs.js"></script>
+<style>
+:root{--bg:#E9EDF7;--ink:#111;--mute:#4A4F5C;--edge:#111;--or:#FF6A1A;--ok:#1f8a4c;--bad:#B42318;--warn:#B45309;--disp:Fredoka,ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "DM Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+[hidden]{display:none!important}
+h1,h2,h3{font-family:var(--disp);margin:0;text-transform:uppercase;letter-spacing:.02em}
+button,input{font:inherit;color:var(--ink)}
+.top{position:sticky;top:0;z-index:5;background:var(--or);border-bottom:3px solid var(--edge);padding:10px 14px;display:flex;align-items:center;gap:10px}
+.top h1{font-size:1.4rem;flex:1}
+.home{font:700 .9rem var(--disp);text-transform:uppercase;letter-spacing:.04em;text-decoration:none;color:#111;background:#fff;border:2px solid var(--edge);border-radius:10px;padding:6px 10px;white-space:nowrap}
+.wrap{max-width:1240px;margin:0 auto;padding:14px;display:flex;flex-direction:column;gap:14px}
+.card{background:#fff;border:2px solid var(--edge);border-radius:18px;box-shadow:3px 3px 0 var(--edge);padding:14px;display:flex;flex-direction:column;gap:10px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.stat{background:#fff;border:2px solid var(--edge);border-radius:16px;padding:10px 12px}
+.stat b{display:block;font:700 1.5rem var(--disp)}
+.stat span{color:var(--mute);font-size:.82rem}
+.stat.low b{color:var(--warn)}
+.stat.out b{color:var(--bad)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tools input{flex:1 1 220px;min-height:44px;background:#F5F7FC;border:2px solid var(--edge);border-radius:12px;padding:0 12px}
+.chip{min-height:40px;border:2px solid var(--edge);border-radius:999px;background:#fff;padding:0 14px;font:600 .92rem var(--disp);cursor:pointer}
+.chip[aria-pressed="true"]{background:#111;color:#fff}
+.group h2{font-size:1.1rem;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.group h2 small{font:500 .82rem "DM Sans",sans-serif;color:var(--mute);text-transform:none;letter-spacing:0}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.row{display:flex;align-items:center;gap:10px;border:2px solid #E2E6F0;border-radius:14px;padding:8px;background:#FAFBFE}
+.row.low{border-color:#F5C26B;background:#FFF7E6}
+.row.out{border-color:#F1A7A7;background:#FDECEC}
+.row img,.row .ph{flex:none;width:54px;height:54px;border-radius:10px;border:2px solid var(--edge);object-fit:cover;background:#F2E4D8}
+.row .ph{display:flex;align-items:center;justify-content:center;font:700 1.3rem var(--disp);color:#8a5530}
+.row .info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.row .nm{font:600 .95rem var(--disp);line-height:1.2}
+.row .meta{font-size:.78rem;color:var(--mute)}
+.row .meta .tag{font-weight:700}
+.row.low .meta .tag{color:var(--warn)}
+.row.out .meta .tag{color:var(--bad)}
+.qty{flex:none;display:flex;align-items:center;gap:4px}
+.qty button{width:36px;height:36px;border:2px solid var(--edge);border-radius:10px;background:#fff;font:700 1.2rem var(--disp);cursor:pointer;padding:0}
+.qty button.add{background:var(--or)}
+.qty input{width:52px;height:36px;text-align:center;border:2px solid var(--edge);border-radius:10px;background:#fff;font:700 1rem var(--disp);padding:0}
+.qty .track{height:36px;border:2px solid var(--edge);border-radius:10px;background:#fff;font:600 .8rem var(--disp);padding:0 10px;cursor:pointer}
+.sv{flex:none;width:18px;text-align:center;font-size:.85rem}
+.sv.ok{color:var(--ok)}
+.sv.bad{color:var(--bad)}
+.hint{color:var(--mute);font-size:.85rem;margin:0}
+.msg{font-weight:700;color:var(--bad);margin:0}
+.msg:empty{display:none}
+.gate{max-width:420px;margin:40px auto;padding:0 16px}
+.gate input{min-height:46px;background:#F5F7FC;border:2px solid var(--edge);border-radius:12px;padding:0 12px;width:100%}
+.btn{font:700 1rem var(--disp);border:2px solid var(--edge);border-radius:12px;box-shadow:0 3px 0 var(--edge);background:var(--or);min-height:46px;padding:0 16px;cursor:pointer}
+.empty{color:var(--mute);text-align:center;padding:10px}
+</style>
+</head>
+<body>
+
+<div class="gate" id="gate" hidden>
+<form class="card" id="gf">
+<h1 style="font-size:1.6rem">Inventory</h1>
+<p class="hint">Enter your Orders Board key. It’s saved on this device only.</p>
+<input id="gk" type="password" autocomplete="off" placeholder="Board key" aria-label="Board key">
+<button class="btn" type="submit">Open</button>
+<p class="msg" id="gmsg"></p>
+</form>
+</div>
+
+<div id="app" hidden>
+<header class="top">
+<a class="home" href="/admin/">← Admin</a>
+<h1>Inventory</h1>
+</header>
+<main class="wrap">
+<section class="stats" aria-label="Totals">
+<div class="stat"><b id="sUnits">–</b><span>pieces in stock</span></div>
+<div class="stat"><b id="sValue">–</b><span>stock value at your prices</span></div>
+<div class="stat low"><b id="sLow">–</b><span>running low (2 or less)</span></div>
+<div class="stat out"><b id="sOut">–</b><span>sold out</span></div>
+</section>
+
+<section class="card">
+<div class="tools">
+<input id="q" type="search" placeholder="Search items" aria-label="Search items" autocomplete="off">
+</div>
+<div class="tools" role="group" aria-label="Show">
+<button class="chip" type="button" data-f="all" aria-pressed="true">All</button>
+<button class="chip" type="button" data-f="low" aria-pressed="false">Running low</button>
+<button class="chip" type="button" data-f="out" aria-pressed="false">Sold out</button>
+<button class="chip" type="button" data-f="mto" aria-pressed="false">Made to order</button>
+</div>
+<p class="hint">Change a number with − / + or type it in. It saves to the Stock tab of your sheet right away, and the website and Live Sales update within a minute.</p>
+<p class="msg" id="err"></p>
+</section>
+
+<div id="groups" style="display:flex;flex-direction:column;gap:14px"></div>
+</main>
+</div>
+
+<script>
+var ORDER_SHEET_URL = "https://script.google.com/macros/s/AKfycbwLC21gwD1JWAfRKAXw_LF--RJCtioLkQyRdV9nXDSqGxnPBE96UzcAObjuIMRIJaQA4Q/exec";
+var KEY = "", STOCK = {}, FILTER = "all", ITEMS = [], timers = {};
+
+function $(id){ return document.getElementById(id); }
+function el(t, c, x){ var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+function store(k, v){ try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+function load(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }
+function money(n){ n = Math.round(n * 100) / 100; return "$" + (n % 1 ? n.toFixed(2) : String(n)); }
+
+/* everything the shop sells: designs (designs.js) + Pocket Pals */
+function buildItems(){
+  var out = [];
+  (window.E3D_DESIGNS || []).forEach(function(d){
+    out.push({name: d.name, label: d.name, price: d.price, img: d.img ? "/" + d.img.replace(/^\//, "") : "", group: d.madeToOrder ? "Made to order" : "Clickers", mto: !!d.madeToOrder, soon: !!d.soon});
+  });
+  var P = window.E3D_PALS || {animals: []}, pre = window.E3D_PAL_PREFIX || "Pocket Pal - ";
+  P.animals.forEach(function(a){ out.push({name: pre + a.name, label: a.name, price: P.single || 3, img: "", group: "Pocket Pals", pal: true}); });
+  return out;
+}
+function count(it){ return (it.name in STOCK) ? STOCK[it.name] : null; }
+function state(it){
+  var n = count(it);
+  if (n == null) return it.mto ? "mto" : "none";
+  if (n <= 0) return "out";
+  if (n <= 2) return "low";
+  return "ok";
+}
+
+function renderStats(){
+  var units = 0, value = 0, low = 0, out = 0;
+  ITEMS.forEach(function(it){
+    var n = count(it); if (n == null) return;
+    units += Math.max(0, n); value += Math.max(0, n) * it.price;
+    var s = state(it); if (s === "low") low++; if (s === "out") out++;
+  });
+  $("sUnits").textContent = units; $("sValue").textContent = money(value);
+  $("sLow").textContent = low; $("sOut").textContent = out;
+}
+
+function render(){
+  renderStats();
+  var host = $("groups"), q = $("q").value.trim().toLowerCase(); host.textContent = "";
+  ["Clickers", "Made to order", "Pocket Pals"].forEach(function(g){
+    var list = ITEMS.filter(function(it){
+      if (it.group !== g) return false;
+      if (q && it.label.toLowerCase().indexOf(q) < 0) return false;
+      var s = state(it);
+      if (FILTER === "low") return s === "low";
+      if (FILTER === "out") return s === "out";
+      if (FILTER === "mto") return s === "mto";
+      return true;
+    });
+    if (!list.length) return;
+    var sec = el("section", "card group"), h = el("h2", null, g), tot = 0;
+    list.forEach(function(it){ var n = count(it); if (n > 0) tot += n; });
+    h.appendChild(el("small", null, list.length + " item" + (list.length === 1 ? "" : "s") + (g === "Made to order" ? "" : " · " + tot + " pieces")));
+    sec.appendChild(h);
+    if (g === "Pocket Pals") sec.appendChild(el("p", "hint", "1 for $3 · 2 for $5 · 5 for $10. Value above counts them at $3 each."));
+    var grid = el("div", "list");
+    list.forEach(function(it){ grid.appendChild(row(it)); });
+    sec.appendChild(grid); host.appendChild(sec);
+  });
+  if (!host.children.length) host.appendChild(el("p", "empty", "Nothing matches."));
+}
+
+function row(it){
+  var s = state(it), n = count(it);
+  var r = el("div", "row" + (s === "low" ? " low" : s === "out" ? " out" : ""));
+  if (it.img) { var im = el("img"); im.src = it.img; im.alt = ""; im.loading = "lazy"; r.appendChild(im); }
+  else { var ph = el("div", "ph", it.label.charAt(0).toUpperCase()); ph.setAttribute("aria-hidden", "true"); r.appendChild(ph); }
+  var info = el("div", "info");
+  info.appendChild(el("span", "nm", it.label));
+  var meta = el("span", "meta"); meta.appendChild(document.createTextNode(money(it.price) + " · "));
+  meta.appendChild(el("span", "tag", s === "out" ? "Sold out" : s === "low" ? "Running low" : s === "mto" ? "Made to order (not counted)" : s === "none" ? "Not tracked" : "In stock"));
+  info.appendChild(meta); r.appendChild(info);
+  var qd = el("div", "qty"), sv = el("span", "sv");
+  if (n == null) {
+    var tr = el("button", "track", "Track"); tr.type = "button";
+    tr.setAttribute("aria-label", "Start counting stock for " + it.label);
+    tr.addEventListener("click", function(){
+      var v = prompt("How many " + it.label + " do you have?", "0"); if (v == null) return;
+      v = parseInt(v, 10); if (!(v >= 0)) return;
+      STOCK[it.name] = v; render(); saveNow(it.name, v);
+    });
+    qd.appendChild(tr);
+  } else {
+    var mn = el("button", null, "−"), inp = el("input"), pl = el("button", "add", "+");
+    mn.type = pl.type = "button"; inp.type = "number"; inp.inputMode = "numeric"; inp.min = "0"; inp.value = String(n);
+    mn.setAttribute("aria-label", "One less " + it.label); pl.setAttribute("aria-label", "One more " + it.label);
+    inp.setAttribute("aria-label", it.label + " in stock");
+    function set(v){ v = Math.max(0, Math.min(9999, parseInt(v, 10) || 0)); STOCK[it.name] = v; inp.value = String(v); queue(it.name, v, sv); renderStats(); }
+    mn.addEventListener("click", function(){ set((STOCK[it.name] || 0) - 1); });
+    pl.addEventListener("click", function(){ set((STOCK[it.name] || 0) + 1); });
+    inp.addEventListener("change", function(){ set(inp.value); render(); });
+    qd.appendChild(mn); qd.appendChild(inp); qd.appendChild(pl);
+  }
+  r.appendChild(qd); r.appendChild(sv);
+  return r;
+}
+
+/* save shortly after the last tap, so tapping + five times is one save */
+function queue(name, v, sv){
+  clearTimeout(timers[name]);
+  if (sv) { sv.className = "sv"; sv.textContent = "…"; }
+  timers[name] = setTimeout(function(){ saveNow(name, v, sv); }, 700);
+}
+function saveNow(name, v, sv){
+  return fetch(ORDER_SHEET_URL + "?action=setstock&key=" + encodeURIComponent(KEY) + "&item=" + encodeURIComponent(name) + "&left=" + v + "&t=" + Date.now())
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      var ok = !!(d && d.ok);
+      if (sv) { sv.className = "sv " + (ok ? "ok" : "bad"); sv.textContent = ok ? "✓" : "!"; }
+      $("err").textContent = ok ? "" : (d && d.ok === undefined ? "Saving needs the updated order script (v6)." : "Couldn’t save " + name + ". Try again.");
+      if (ok) render();
+    })
+    .catch(function(){ if (sv) { sv.className = "sv bad"; sv.textContent = "!"; } $("err").textContent = "Couldn’t save. Check your connection."; });
+}
+
+function refresh(){
+  return fetch(ORDER_SHEET_URL + "?action=shop&t=" + Date.now()).then(function(r){ return r.json(); })
+    .then(function(d){ STOCK = (d && d.stock) || {}; render(); })
+    .catch(function(){ $("err").textContent = "Couldn’t load stock. Pull down to refresh."; render(); });
+}
+function start(){
+  $("gate").hidden = true; $("app").hidden = false;
+  ITEMS = buildItems(); render(); refresh();
+}
+
+Array.prototype.forEach.call(document.querySelectorAll(".chip"), function(b){
+  b.addEventListener("click", function(){
+    FILTER = b.getAttribute("data-f");
+    Array.prototype.forEach.call(document.querySelectorAll(".chip"), function(x){ x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+    render();
+  });
+});
+$("q").addEventListener("input", render);
+$("gf").addEventListener("submit", function(e){
+  e.preventDefault();
+  var k = $("gk").value.trim(); if (!k) return;
+  $("gmsg").textContent = "Checking…";
+  fetch(ORDER_SHEET_URL + "?action=board&key=" + encodeURIComponent(k) + "&t=" + Date.now()).then(function(r){ return r.json(); })
+    .then(function(d){ if (d && d.ok) { KEY = k; store("e3d_board_key", k); start(); } else $("gmsg").textContent = "That key didn’t work."; })
+    .catch(function(){ $("gmsg").textContent = "Couldn’t check the key. Try again."; });
+});
+(function(){ KEY = load("e3d_board_key") || ""; if (KEY) start(); else $("gate").hidden = false; })();
+</script>
+</body>
+</html>
