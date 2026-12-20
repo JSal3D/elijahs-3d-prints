@@ -48,9 +48,15 @@ textarea{padding:10px 12px;min-height:56px;resize:vertical}
 .msg:empty{display:none}
 .msg.bad{color:var(--bad)}
 .tabs{display:flex;flex-direction:column;gap:6px}
-@media (max-width:820px){.tabs{flex-direction:row;overflow-x:auto;padding-bottom:4px}}
-.tab{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:2px solid var(--edge);border-radius:12px;background:#fff;padding:10px 12px;cursor:pointer;min-height:52px}
-@media (max-width:820px){.tab{width:auto;flex:none;max-width:220px}}
+
+.trow{position:relative;border-radius:12px;overflow:hidden;background:#fff}
+.acts{position:absolute;top:0;right:0;bottom:0;display:flex;gap:6px;padding-left:6px;align-items:stretch}
+.acts button{width:72px;border:2px solid var(--edge);border-radius:12px;font:700 .85rem var(--disp);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.acts .clr{background:#FFD8A8}
+.acts .dl{background:#E5484D;color:#fff}
+.acts button span{font-size:1.2rem;line-height:1}
+.tab{position:relative;z-index:1;touch-action:pan-y;user-select:-webkit-none;-webkit-user-select:none;transition:transform .2s ease;display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:2px solid var(--edge);border-radius:12px;background:#fff;padding:10px 12px;cursor:pointer;min-height:52px}
+
 .tab[aria-current="true"]{background:var(--or);box-shadow:0 3px 0 var(--edge)}
 .tab .tn{flex:1;min-width:0;font:700 1.02rem var(--disp);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tab .ta{font:700 1rem var(--disp)}
@@ -83,6 +89,12 @@ textarea{padding:10px 12px;min-height:56px;resize:vertical}
 .ln{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px dashed #bbb;padding:4px 0}
 .ctot{display:flex;justify-content:space-between;align-items:baseline;font:700 1.4rem var(--disp)}
 details summary{cursor:pointer;font-weight:700}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px}
+.modal .box{background:#fff;border:2px solid var(--edge);border-radius:20px;box-shadow:4px 4px 0 var(--edge);padding:18px;max-width:360px;width:100%;display:flex;flex-direction:column;gap:12px}
+.modal h2{font-size:1.35rem}
+.modal p{margin:0;color:var(--mute)}
+.modal .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn.red{background:#E5484D;color:#fff}
 .btn.rm{background:#fff;color:var(--bad);border-color:var(--bad);box-shadow:0 3px 0 var(--bad);min-height:44px}
 .btn.rm.sure{background:var(--bad);color:#fff}
 .del{color:var(--bad);background:none;border:0;font-weight:700;cursor:pointer;padding:8px 0;text-align:left}
@@ -118,6 +130,7 @@ details summary{cursor:pointer;font-weight:700}
 <button class="btn or" type="submit">+ Open tab</button>
 <p class="msg bad" id="addmsg"></p>
 </form>
+<p class="hint" style="margin:0">Swipe a name left to clear or delete it.</p>
 <nav class="tabs" id="tabs" aria-label="Open tabs"></nav>
 <hr style="border:0;border-top:2px dashed #bbb;width:100%;margin:4px 0">
 <button class="btn dark" id="saveall" type="button">Save all tabs to Orders</button>
@@ -130,6 +143,10 @@ details summary{cursor:pointer;font-weight:700}
 </details>
 </aside>
 
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mt">
+<div class="box"><h2 id="mt"></h2><p id="mp"></p>
+<div class="row"><button class="btn" id="mno" type="button">Cancel</button><button class="btn red" id="myes" type="button"></button></div></div>
+</div>
 <main id="main" style="display:flex;flex-direction:column;gap:14px"></main>
 </div>
 </div>
@@ -173,17 +190,79 @@ function renderTop(){
   $("grandsub").textContent = S.customers.length + " tab" + (S.customers.length === 1 ? "" : "s") + " · " + money(paid) + " paid · " + money(grand - paid) + " unpaid";
 }
 
+var SWIPED = null, MODAL_FN = null;
+function ask(title, text, yes, fn){
+  $("mt").textContent = title; $("mp").textContent = text; $("myes").textContent = yes; MODAL_FN = fn;
+  $("modal").hidden = false; $("mno").focus();
+}
+function closeModal(){ $("modal").hidden = true; MODAL_FN = null; }
+function askClear(c){
+  ask("Clear " + c.name + "’s tab?", "This removes all items (" + money(custTotal(c)) + ") from the tab. The name stays so you can add new items.", "Clear tab", function(){
+    c.qty = {}; c.notes = ""; SWIPED = null; S.open = c.id; save(); render();
+  });
+}
+function askDelete(c){
+  ask("Delete " + c.name + "’s tab?", c.saved ? "It’s removed from this list. The saved order stays in your sheet." : (custTotal(c) ? "This tab isn’t saved yet. Its " + money(custTotal(c)) + " in items will be lost." : "The tab is removed from the list."), "Delete", function(){
+    S.customers = S.customers.filter(function(x){ return x !== c; }); if (S.open === c.id) S.open = null; SWIPED = null; save(); render();
+  });
+}
+var OPEN_X = -156;
+function swipe(row, tab, c){
+  var sx = 0, sy = 0, dx = 0, base = 0, drag = false, lock = null, id = null;
+  function set(x, anim){ tab.style.transition = anim ? "" : "none"; tab.style.transform = x ? "translateX(" + x + "px)" : ""; }
+  tab.addEventListener("pointerdown", function(e){
+    if (e.pointerType === "mouse" && e.button) return;
+    id = e.pointerId; sx = e.clientX; sy = e.clientY; dx = 0; drag = false; lock = null; base = SWIPED === c.id ? OPEN_X : 0;
+  });
+  tab.addEventListener("pointermove", function(e){
+    if (e.pointerId !== id) return;
+    var mx = e.clientX - sx, my = e.clientY - sy;
+    if (lock === null && (Math.abs(mx) > 8 || Math.abs(my) > 8)) lock = Math.abs(mx) > Math.abs(my) ? "x" : "y";
+    if (lock !== "x") return;
+    drag = true; try { tab.setPointerCapture(id); } catch (er) {}
+    dx = mx; set(Math.max(OPEN_X - 30, Math.min(0, base + dx)), false);
+  });
+  function end(e){
+    if (e.pointerId !== id) return; id = null;
+    if (!drag) return;
+    var x = base + dx, open = x < OPEN_X / 2;
+    if (open) { if (SWIPED && SWIPED !== c.id) closeSwiped(); SWIPED = c.id; } else if (SWIPED === c.id) SWIPED = null;
+    set(open ? OPEN_X : 0, true);
+    tab._dragged = true; setTimeout(function(){ tab._dragged = false; }, 50);
+  }
+  tab.addEventListener("pointerup", end); tab.addEventListener("pointercancel", end);
+}
+function closeSwiped(){
+  var t = document.querySelector('.trow[data-id="' + SWIPED + '"] .tab'); if (t) t.style.transform = "";
+  SWIPED = null;
+}
 function renderTabs(){
   var host = $("tabs"); host.textContent = "";
   if (!S.customers.length) { host.appendChild(el("p", "empty", "No tabs yet. Type a name above to open one.")); return; }
   S.customers.forEach(function(c){
+    var row = el("div", "trow"); row.dataset.id = c.id;
+    var acts = el("div", "acts");
+    var cl = el("button", "clr"); cl.type = "button"; cl.appendChild(el("span", null, "🧹")); cl.appendChild(document.createTextNode("Clear"));
+    cl.setAttribute("aria-label", "Clear " + c.name + "’s tab");
+    if (c.saved) { cl.disabled = true; cl.style.opacity = ".4"; cl.title = "Saved tabs can’t be cleared"; }
+    cl.addEventListener("click", function(){ askClear(c); });
+    var dl = el("button", "dl"); dl.type = "button"; dl.appendChild(el("span", null, "🗑")); dl.appendChild(document.createTextNode("Delete"));
+    dl.setAttribute("aria-label", "Delete " + c.name + "’s tab");
+    dl.addEventListener("click", function(){ askDelete(c); });
+    acts.appendChild(cl); acts.appendChild(dl);
     var b = el("button", "tab" + (c.saved ? " saved" : "")); b.type = "button";
     b.setAttribute("aria-current", c.id === S.open ? "true" : "false");
     var d = el("span", "dot " + (c.paid ? "paid" : "unpaid")); d.setAttribute("aria-hidden", "true");
     b.appendChild(d); b.appendChild(el("span", "tn", c.name)); b.appendChild(el("span", "ta", money(custTotal(c))));
     b.setAttribute("aria-label", c.name + ", " + money(custTotal(c)) + ", " + (c.paid ? "paid" : "unpaid") + (c.saved ? ", saved" : ""));
-    b.addEventListener("click", function(){ S.open = c.id; save(); render(); if (window.innerWidth <= 820) $("main").scrollIntoView({behavior: "smooth"}); });
-    host.appendChild(b);
+    if (SWIPED === c.id) { b.style.transition = "none"; b.style.transform = "translateX(" + OPEN_X + "px)"; }
+    b.addEventListener("click", function(){
+      if (b._dragged) return;
+      if (SWIPED) { var was = SWIPED; closeSwiped(); if (was === c.id) return; }
+      S.open = c.id; save(); render(); if (window.innerWidth <= 820) $("main").scrollIntoView({behavior: "smooth"});
+    });
+    swipe(row, b, c);
+    row.appendChild(acts); row.appendChild(b); host.appendChild(row);
   });
 }
 
@@ -213,16 +292,8 @@ function renderMain(){
   sw.appendChild(seg); ctl.appendChild(sw); hc.appendChild(ctl);
   var msg = el("p", "msg"); msg.id = "cmsg"; hc.appendChild(msg);
   if (c.saved) hc.appendChild(el("p", "hint", "✓ Saved as order " + c.saved + ". Items are locked; Paid/Unpaid still updates the order."));
-  var rm = el("button", "btn rm", c.saved ? "Remove tab from list (order stays saved)" : "Remove tab"); rm.type = "button";
-  rm.addEventListener("click", function(){
-    if (!rm.classList.contains("sure")) {
-      rm.classList.add("sure");
-      rm.textContent = c.saved ? "Tap again to remove " + c.name : (custTotal(c) ? "Not saved! Tap again to delete " + c.name + "’s tab" : "Tap again to remove " + c.name);
-      setTimeout(function(){ if (rm.isConnected && rm.classList.contains("sure")) { rm.classList.remove("sure"); rm.textContent = c.saved ? "Remove tab from list (order stays saved)" : "Remove tab"; } }, 4000);
-      return;
-    }
-    S.customers = S.customers.filter(function(x){ return x !== c; }); S.open = null; save(); render();
-  });
+  var rm = el("button", "btn rm", "🗑 Delete " + c.name + "’s tab"); rm.type = "button";
+  rm.addEventListener("click", function(){ askDelete(c); });
   hc.appendChild(rm);
   m.appendChild(hc);
 
@@ -376,14 +447,13 @@ $("saveall").addEventListener("click", function(){
   })();
 });
 $("clearlive").addEventListener("click", function(){
-  var b = this, unsaved = S.customers.filter(function(c){ return !c.saved && custTotal(c); }).length;
-  if (!b.dataset.sure) {
-    b.dataset.sure = "1"; b.textContent = unsaved ? unsaved + " not saved! Tap again to clear all" : "Tap again to clear all tabs";
-    setTimeout(function(){ delete b.dataset.sure; b.textContent = "Clear all tabs"; }, 4000); return;
-  }
-  delete b.dataset.sure; b.textContent = "Clear all tabs";
-  S.customers = []; S.open = null; save(); render();
+  var unsaved = S.customers.filter(function(c){ return !c.saved && custTotal(c); }).length;
+  ask("Clear all tabs?", unsaved ? unsaved + " tab(s) aren’t saved yet and will be lost. Saved orders stay in your sheet." : "All tabs are removed from this device. Saved orders stay in your sheet.", "Clear all", function(){ S.customers = []; S.open = null; SWIPED = null; save(); render(); });
 });
+$("mno").addEventListener("click", closeModal);
+$("modal").addEventListener("click", function(e){ if (e.target === this) closeModal(); });
+$("myes").addEventListener("click", function(){ var f = MODAL_FN; closeModal(); if (f) f(); });
+document.addEventListener("keydown", function(e){ if (e.key === "Escape" && !$("modal").hidden) closeModal(); });
 
 (function(){ KEY = load("e3d_board_key") || ""; if (KEY) start(); else showGate(""); })();
 </script>
