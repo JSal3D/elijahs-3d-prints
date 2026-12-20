@@ -7,7 +7,7 @@ window.E3D_DESIGNS = [
    note: "Blind pack: which one will you get? Rare: Rainbow Silk, Gold Silk, Green Glow. Common: Light Pink, Yellow."},
   {name: "Salted Butter Clicker", price: 5, inStock: true, stock: 4, img: "butter-clicker.jpg",
    note: "A stick of salted butter you can click. Press the top for a satisfying click."},
-  {name: "Eyeshadow Palette Clicker", price: 7, inStock: true, stock: 6, img: "eyeshadow-clicker.jpg",
+  {name: "Eyeshadow Palette Clicker", price: 8, inStock: true, stock: 6, img: "eyeshadow-clicker.jpg",
    note: "A mini eyeshadow palette with 4 clicky shades to press."},
   {name: "Softball Glove Clicker (Brown)", price: 7, inStock: true, stock: 8, img: "glove-clicker-brown.jpg",
    note: "A softball in a brown glove. Press the ball to click."},
