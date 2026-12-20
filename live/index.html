@@ -366,12 +366,12 @@ function renderMain(){
   catalog().forEach(function(it){
     var q = c.qty[it.name] || 0, l = left(it.name), soldOut = l != null && l <= 0 && !q;
     var card = el("div", "dz" + (q ? " has" : "") + (soldOut ? " out" : ""));
-    var pick = el("button", "pick"); pick.type = "button"; pick.disabled = (l != null && l <= 0);
+    var pick = el("button", "pick"); pick.type = "button"; pick.disabled = false;
     pick.setAttribute("aria-label", "Add one " + it.name + " to " + c.name);
     if (it.img) { var im = el("img"); im.src = it.img; im.alt = ""; im.loading = "lazy"; pick.appendChild(im); }
     else { var ph = el("div", "ph", it.name.charAt(0).toUpperCase()); ph.setAttribute("aria-hidden", "true"); pick.appendChild(ph); }
     pick.appendChild(el("span", "dn", it.name));
-    pick.appendChild(el("span", "dp", money(it.price) + (l != null ? " · " + (l > 0 ? l + " left" : "sold out") : "")));
+    pick.appendChild(el("span", "dp", money(it.price) + (l != null ? " · " + (l > 0 ? l + " left" : "sold out, made to order") : "")));
     pick.addEventListener("click", function(){ c.qty[it.name] = q + 1; save(); render(); });
     card.appendChild(pick);
     if (q) {
@@ -380,7 +380,7 @@ function renderMain(){
       var sq = (c.savedQty || {})[it.name] || 0;
       var mn = el("button", null, "−"); mn.type = "button"; mn.disabled = q <= sq; mn.setAttribute("aria-label", "Remove one " + it.name);
       mn.addEventListener("click", function(){ if (q <= 1) delete c.qty[it.name]; else c.qty[it.name] = q - 1; save(); render(); });
-      var pp = el("button", "add", "+"); pp.type = "button"; pp.disabled = (l != null && l <= 0); pp.setAttribute("aria-label", "Add one " + it.name);
+      var pp = el("button", "add", "+"); pp.type = "button"; pp.disabled = false; pp.setAttribute("aria-label", "Add one " + it.name);
       pp.addEventListener("click", function(){ c.qty[it.name] = q + 1; save(); render(); });
       st.appendChild(mn); st.appendChild(el("span", "q", q + " × " + money(it.price) + (sq && q > sq ? " (+" + (q - sq) + ")" : ""))); st.appendChild(pp);
       card.appendChild(st);
@@ -423,9 +423,9 @@ function palsCard(c){
     var nm = PALPRE + a.name, q = c.qty[nm] || 0, sq = (c.savedQty || {})[nm] || 0, l = left(nm);
     if (l == null) l = a.stock;
     var box = el("div", "pc" + (q ? " has" : "") + (l <= 0 && !q ? " out" : ""));
-    var add = el("button", "pa"); add.type = "button"; add.disabled = l <= 0;
+    var add = el("button", "pa"); add.type = "button"; add.disabled = false;
     add.setAttribute("aria-label", "Add one " + a.name + " Pocket Pal to " + c.name);
-    add.appendChild(el("span", "pn", a.name)); add.appendChild(el("span", "pl", l > 0 ? l + " left" : "sold out"));
+    add.appendChild(el("span", "pn", a.name)); add.appendChild(el("span", "pl", l > 0 ? l + " left" : "sold out, made to order"));
     add.addEventListener("click", function(){ c.qty[nm] = q + 1; save(); render(); });
     box.appendChild(add);
     if (q) {

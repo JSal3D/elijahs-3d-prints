@@ -36,6 +36,10 @@ h1,h2,h3,.key.tab{text-transform:uppercase;letter-spacing:.02em}
 .pal .pl{font-size:.78rem;color:#4A4F5C}
 .pal .step{justify-content:space-between}
 .paldeal{font-weight:700;margin:0}
+.badge.mto{background:#B45309}
+.mtonote{font-size:.78rem;font-weight:700;color:#B45309;line-height:1.25}
+.mtonote:empty{display:none}
+.pal .pl.mto{color:#B45309;font-weight:700}
 .deals{list-style:none;margin:2px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
 .deals li{align-self:flex-start;background:#fff;border:2px solid #111;border-radius:999px;padding:3px 14px;font-family:Fredoka,ui-rounded,system-ui,sans-serif;font-weight:600;font-size:1.05rem}
 .deals li b{font-weight:700}
@@ -812,7 +816,8 @@ function drawDesigns(){
   var host = $("items"); host.textContent = "";
   DESIGNS.forEach(function(d){
     if (d.stock === 0 || d.soon) d.inStock = false;
-    var card = el("div", "item" + (d.inStock ? "" : " out") + (d.img ? " hasimg" : ""));
+    var canOrder = !d.soon;
+    var card = el("div", "item" + (canOrder ? "" : " out") + (d.img ? " hasimg" : ""));
     if (d.img) { var im = el("img", "dimg"); im.src = d.img; im.alt = d.name + " photo"; im.loading = "lazy"; card.appendChild(im); }
     var info = el("div", "info");
     info.appendChild(el("span", "nm", d.name));
@@ -820,7 +825,10 @@ function drawDesigns(){
     if (d.note) info.appendChild(el("span", "dnote", d.note));
     if (d.inStock && d.stock) info.appendChild(el("span", "badge", d.stock + " in stock"));
     if (d.inStock && !d.stock && d.madeToOrder) info.appendChild(el("span", "badge", "Made to order"));
-    if (!d.inStock) info.appendChild(el("span", "badge", d.soon ? "Coming soon" : "Sold out"));
+    if (!d.inStock) info.appendChild(el("span", "badge" + (d.soon ? "" : " mto"), d.soon ? "Coming soon" : "Sold out · made to order"));
+    var extra = el("span", "mtonote"); info.appendChild(extra);
+    function note(){ var m = mtoQty(d); extra.textContent = m ? m + " made to order, takes extra time" : ""; }
+    note();
     card.appendChild(info);
     var st = el("div", "step");
     var minus = el("button"), plus = el("button", "add"), q = el("span", "q", String(qty[d.name] || 0));
@@ -828,8 +836,8 @@ function drawDesigns(){
     minus.innerHTML = MINUS; plus.innerHTML = PLUS;
     minus.setAttribute("aria-label", "Remove one " + d.name);
     plus.setAttribute("aria-label", "Add one " + d.name);
-    minus.disabled = plus.disabled = !d.inStock;
-    function set(v){ v = Math.max(0, Math.min(d.stock || 20, v)); qty[d.name] = v; q.textContent = String(v); update(); }
+    minus.disabled = plus.disabled = !canOrder;
+    function set(v){ v = Math.max(0, Math.min(20, v)); qty[d.name] = v; q.textContent = String(v); note(); update(); }
     minus.addEventListener("click", function(){ set((qty[d.name] || 0) - 1); });
     plus.addEventListener("click", function(){ set((qty[d.name] || 0) + 1); });
     st.appendChild(minus); st.appendChild(q); st.appendChild(plus);
@@ -851,23 +859,24 @@ try { setView(localStorage.getItem("e3d_view") || "s"); } catch (e) { setView("s
 var PALSCFG = window.E3D_PALS || {single: 3, animals: []};
 var PALS = PALSCFG.animals.map(function(a){ return {name: (window.E3D_PAL_PREFIX || "Pocket Pal - ") + a.name, short: a.name, price: PALSCFG.single, stock: a.stock, inStock: a.stock > 0}; });
 function palsPrice(n){ return window.E3D_palsPrice ? window.E3D_palsPrice(n) : n * PALSCFG.single; }
-function palCount(){ return PALS.reduce(function(s,p){ return s + (p.inStock ? (qty[p.name] || 0) : 0); }, 0); }
+function palCount(){ return PALS.reduce(function(s,p){ return s + (qty[p.name] || 0); }, 0); }
 function palSavings(){ var n = palCount(); return n * PALSCFG.single - palsPrice(n); }
 function drawPals(){
   var host = $("pals"); if (!host) return; host.textContent = "";
   $("palhero").hidden = !PALS.length;
   PALS.forEach(function(p){
     if (p.stock === 0) p.inStock = false;
-    var card = el("div", "pal" + (p.inStock ? "" : " out") + ((qty[p.name] || 0) ? " has" : ""));
+    var card = el("div", "pal" + ((qty[p.name] || 0) ? " has" : ""));
     card.appendChild(el("span", "pn", p.short));
-    card.appendChild(el("span", "pl", p.inStock ? p.stock + " left" : "Sold out"));
+    var pl = el("span", "pl"); card.appendChild(pl);
+    function note(){ var m = mtoQty(p); pl.textContent = (p.inStock ? p.stock + " left" : "Sold out · made to order") + (m ? " · " + m + " made to order" : ""); pl.classList.toggle("mto", !p.inStock || m > 0); }
+    note();
     var st = el("div", "step");
     var minus = el("button"), plus = el("button", "add"), q = el("span", "q", String(qty[p.name] || 0));
     minus.type = plus.type = "button"; minus.innerHTML = MINUS; plus.innerHTML = PLUS;
     minus.setAttribute("aria-label", "Remove one " + p.short + " Pocket Pal");
     plus.setAttribute("aria-label", "Add one " + p.short + " Pocket Pal");
-    minus.disabled = plus.disabled = !p.inStock;
-    function set(v){ v = Math.max(0, Math.min(p.stock || 20, v)); qty[p.name] = v; q.textContent = String(v); card.classList.toggle("has", v > 0); update(); }
+    function set(v){ v = Math.max(0, Math.min(20, v)); qty[p.name] = v; q.textContent = String(v); card.classList.toggle("has", v > 0); note(); update(); }
     minus.addEventListener("click", function(){ set((qty[p.name] || 0) - 1); });
     plus.addEventListener("click", function(){ set((qty[p.name] || 0) + 1); });
     st.appendChild(minus); st.appendChild(q); st.appendChild(plus);
@@ -884,10 +893,24 @@ function palDealText(){
   else if (r === 4) t += ". Add 1 more, it’s still $" + palsPrice(n + 1) + "!";
   return t;
 }
-function items(){
-  return DESIGNS.concat(PALS).filter(function(d){ return d.inStock && (qty[d.name] || 0) > 0; })
-    .map(function(d){ return {name: d.name, price: d.price, q: qty[d.name]}; });
+/* how many of an item go past what's in stock (those are made to order and take longer) */
+function mtoQty(d){
+  var q = qty[d.name] || 0;
+  if (typeof d.stock !== "number" || d.madeToOrder) return 0;
+  return Math.max(0, q - Math.max(0, d.stock));
 }
+function items(){
+  var out = [];
+  DESIGNS.concat(PALS).forEach(function(d){
+    var q = qty[d.name] || 0; if (!q || d.soon) return;
+    var m = mtoQty(d), ready = q - m;
+    if (ready) out.push({name: d.name, price: d.price, q: ready});
+    if (m) out.push({name: d.name + " (made to order)", price: d.price, q: m, mto: true});
+  });
+  return out;
+}
+function hasMto(){ return items().some(function(i){ return i.mto; }); }
+var MTO_NOTE = "Made-to-order items take extra time to make. I’ll let you know when your order is ready.";
 function snap(){ return {chars: chars.slice(), colors: chars.map(function(c,i){ return colors[i] || defColor(i); }), sws: chars.map(function(c,i){ return sws[i] || gsw; }), base: base}; }
 function allBars(){ return BAR_IN_STOCK ? bars.concat(chars.length ? [snap()] : []) : []; }
 function barCount(){ return allBars().reduce(function(n,b){ return n + b.chars.length; }, 0); }
@@ -1000,6 +1023,7 @@ function update(){
   if (palCount()) parts.push(palCount() + " Pocket Pal" + (palCount() === 1 ? "" : "s") + " ($" + palsPrice(palCount()) + ")");
   if ($("paldeal")) $("paldeal").textContent = palDealText();
   if (shipFee()) parts.push("$" + shipFee() + " shipping & handling");
+  if (hasMto()) parts.push("some items made to order (takes extra time)");
   $("sub").textContent = parts.join(", ");
   drawSlots();
   $("foot").textContent = feeTbd() ? "Shipping cost isn’t included yet. I’ll confirm it with you." : (deliv === "ship" ? "Includes $" + shipFee() + " shipping and handling." : "I’ll confirm the total with you.");
@@ -1153,6 +1177,7 @@ function orderText(list){
   });
   list.forEach(function(i){ L.push(i.q + " x " + i.name + " ($" + (i.price * i.q) + ")"); });
   if (palSavings()) L.push("Pocket Pals deal: -$" + palSavings());
+  if (hasMto()) L.push("", MTO_NOTE);
   if (shipFee()) L.push("Shipping & handling: $" + shipFee());
   L.push("", "Total: $" + total() + (feeTbd() ? " (shipping to be confirmed)" : ""), "",
     "Delivery: " + (deliv === "ship" ? "SHIP to " + addrText() : "Pickup in Alice, TX (residential; address sent after payment and order is complete)"),
@@ -1209,6 +1234,7 @@ function receipt(list){
   });
   list.forEach(function(i){ rline(h, i.q + " x " + i.name, "$" + i.price * i.q); });
   if (palSavings()) rline(h, "Pocket Pals deal", "-$" + palSavings());
+  if (hasMto()) { var mn = el("p", "mtonote"); mn.textContent = MTO_NOTE; h.appendChild(mn); }
   if (shipFee()) rline(h, "Shipping & handling", "$" + shipFee());
   h.appendChild(el("div", "dash"));
   var t = el("div", "totalrow"); t.appendChild(el("span", "l", "Total")); t.appendChild(el("span", "v", "$" + total())); h.appendChild(t);
@@ -1336,7 +1362,6 @@ function applyShop(d){
       if (!(it.name in d.stock)) return;
       var n = Math.max(0, parseInt(d.stock[it.name], 10) || 0);
       it.stock = n; it.inStock = n > 0;
-      if ((qty[it.name] || 0) > n) qty[it.name] = n;
     });
     try { drawDesigns(); drawPals(); } catch (err) {}
   }
