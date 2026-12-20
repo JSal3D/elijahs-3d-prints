@@ -36,6 +36,14 @@ h1,h2,h3,.key.tab{text-transform:uppercase;letter-spacing:.02em}
 .pal .pl{font-size:.78rem;color:#4A4F5C}
 .pal .step{justify-content:space-between}
 .paldeal{font-weight:700;margin:0}
+.custlink{color:#111;font-weight:700}
+.photobtn{display:flex;align-items:center;justify-content:center;min-height:48px;border:2px dashed var(--edge);border-radius:12px;background:var(--field);font-weight:700;cursor:pointer}
+#cphoto:focus-visible+#cprev,.photobtn:focus-within{outline:3px solid #FF6A1A}
+#cprev{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+#cprev img{max-width:100%;max-height:240px;border-radius:12px;border:2px solid var(--edge)}
+.linkbtn{background:none;border:0;padding:6px 0;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;color:#111}
+.cdone{font-size:1.1rem;margin:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .badge.mto{background:#B45309}
 .mtonote{font-size:.78rem;font-weight:700;color:#B45309;line-height:1.25}
 .mtonote:empty{display:none}
@@ -309,6 +317,7 @@ a.go2,button.go2{display:flex;align-items:center;justify-content:center;text-dec
 <section class="card or hero">
 <h1>Pick your clickers</h1>
 <p>Tap + to add. Limited batches, so grab yours!</p>
+<p><a class="custlink" href="#custom">Don’t see what you want? Request a custom item ↓</a></p>
 </section>
 <div class="viewbar" role="group" aria-label="Design card size">
 <span>View</span>
@@ -324,6 +333,30 @@ a.go2,button.go2{display:flex;align-items:center;justify-content:center;text-dec
 <p class="paldeal" id="paldeal" aria-live="polite"></p>
 </section>
 <div class="palgrid" id="pals"></div>
+
+<section class="card" id="custom">
+<h2>Custom request</h2>
+<p class="hint">Don’t see what you want? Tell us about it and add a picture if you have one. <b>Pricing for custom orders will be provided later</b>, after we look at your request.</p>
+<div id="cform" style="display:flex;flex-direction:column;gap:12px">
+<label class="f">What would you like? (required)<textarea id="cdesc" rows="3" maxlength="800" placeholder="Describe the item: what it is, colors, size, name or text on it"></textarea></label>
+<label class="f">How many?<input type="number" id="cqty" inputmode="numeric" min="1" max="99" value="1"></label>
+<div class="f">Picture (optional)
+<label class="photobtn" for="cphoto"><span id="cphotolbl">📷 Add a picture</span></label>
+<input type="file" id="cphoto" accept="image/*" class="sr">
+<div id="cprev" hidden><img id="cprevimg" alt="Your picture"><button type="button" class="linkbtn" id="cphotox">Remove picture</button></div>
+</div>
+<label class="f">Name (required)<input type="text" id="cnm" autocomplete="name" placeholder="Your name"></label>
+<label class="f">Phone number (required)<input type="tel" id="cph" autocomplete="tel" inputmode="tel" placeholder="So we can reach you with a price"></label>
+<label class="f">Email (optional)<input type="email" id="cem" autocomplete="email" placeholder="you@example.com"></label>
+<button type="button" class="go" id="csend">Send custom request</button>
+<p class="msg" id="cmsg" role="alert"></p>
+</div>
+<div id="cdone" hidden>
+<p class="cdone"><b>Request sent! 🎉</b> We’ll reach out with pricing soon.</p>
+<p>Your request number is <b id="ccode"></b>. You can check on it anytime with <a href="/status/" id="ctrack">Check my order</a>.</p>
+<button type="button" class="linkbtn" id="cagain">Send another request</button>
+</div>
+</section>
 </div>
 
 <section class="card" id="cart" hidden>
@@ -845,6 +878,64 @@ function drawDesigns(){
     host.appendChild(card);
   });
 }
+/* ---------- custom request: description, picture, how many (priced later) ---------- */
+var CPHOTO = "";
+function shrinkPhoto(file, cb){
+  var r = new FileReader();
+  r.onload = function(){
+    var img = new Image();
+    img.onload = function(){
+      var max = 1280, w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, max / Math.max(w, h));
+      var c = document.createElement("canvas"); c.width = Math.round(w * k); c.height = Math.round(h * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      cb(c.toDataURL("image/jpeg", 0.8));
+    };
+    img.onerror = function(){ cb(""); };
+    img.src = r.result;
+  };
+  r.onerror = function(){ cb(""); };
+  r.readAsDataURL(file);
+}
+$("cphoto").addEventListener("change", function(){
+  var f = this.files && this.files[0]; if (!f) return;
+  $("cphotolbl").textContent = "Loading picture…";
+  shrinkPhoto(f, function(url){
+    CPHOTO = url;
+    $("cphotolbl").textContent = url ? "📷 Change picture" : "That picture didn’t load. Try another.";
+    $("cprev").hidden = !url; if (url) $("cprevimg").src = url;
+  });
+});
+$("cphotox").addEventListener("click", function(){ CPHOTO = ""; $("cphoto").value = ""; $("cprev").hidden = true; $("cphotolbl").textContent = "📷 Add a picture"; });
+$("csend").addEventListener("click", function(){
+  var desc = $("cdesc").value.trim(), q = Math.max(1, Math.min(99, parseInt($("cqty").value, 10) || 1));
+  var name = $("cnm").value.trim(), ph = $("cph").value.trim(), em = $("cem").value.trim(), m = $("cmsg");
+  if (SHOP_CLOSED) { m.textContent = "We’re not taking orders right now."; return; }
+  if (!desc) { m.textContent = "Tell us what you’d like."; $("cdesc").focus(); return; }
+  if (!name) { m.textContent = "Add your name."; $("cnm").focus(); return; }
+  if (ph.replace(/\D/g, "").length < 10) { m.textContent = "Add a phone number so we can send you a price."; $("cph").focus(); return; }
+  m.textContent = "";
+  var num = newNum(), when = new Date().toLocaleString([], {dateStyle: "medium", timeStyle: "short"});
+  var t = ["CUSTOM REQUEST for Elijah’s 3D Prints", "Request #" + num, "Placed: " + when, "",
+    "Wants: " + desc, "How many: " + q, "Picture: " + (CPHOTO ? "yes (attached)" : "none"), "",
+    "Price: to be provided later", "", "Name: " + name, "Phone: " + ph].concat(em ? ["Email: " + em] : []).join("\n");
+  var d = {type: "custom", order: num, placed: when, name: name, phone: ph, email: em,
+    items: "Custom request (" + q + "): " + desc, total: "Price TBD", delivery: "TBD", address: "", payment: "TBD",
+    notes: "Custom request" + (CPHOTO ? " · picture attached" : ""), text: t, photo: CPHOTO};
+  $("csend").disabled = true; $("csend").textContent = "Sending…";
+  fetch(ORDER_SHEET_URL, {method: "POST", mode: "no-cors", keepalive: !CPHOTO, headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify(d)})
+    .then(function(){
+      try { var R = JSON.parse(localStorage.getItem("e3d_orders") || "[]"); R = R.filter(function(o){ return o.n !== num; }); R.unshift({n: num, w: when}); localStorage.setItem("e3d_orders", JSON.stringify(R.slice(0, 5))); } catch (err) {}
+      $("ccode").textContent = num.slice(-4); $("ctrack").href = "/status/?order=" + encodeURIComponent(num);
+      $("cform").hidden = true; $("cdone").hidden = false;
+    })
+    .catch(function(){ m.textContent = "Couldn’t send. Check your connection and try again."; })
+    .then(function(){ $("csend").disabled = false; $("csend").textContent = "Send custom request"; });
+});
+$("cagain").addEventListener("click", function(){
+  $("cdesc").value = ""; $("cqty").value = "1"; $("cphotox").click();
+  $("cform").hidden = false; $("cdone").hidden = true;
+});
+
 /* ---------- design card size: small (3 across), medium (2), large (1) ---------- */
 function setView(v){
   if (["s","m","l"].indexOf(v) < 0) v = "s";
