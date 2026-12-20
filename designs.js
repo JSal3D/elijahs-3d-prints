@@ -9,6 +9,12 @@ window.E3D_DESIGNS = [
    note: "A stick of salted butter you can click. Press the top for a satisfying click."},
   {name: "Eyeshadow Palette Clicker", price: 8, inStock: true, stock: 6, img: "eyeshadow-clicker.jpg",
    note: "A mini eyeshadow palette with 4 clicky shades to press."},
+  {name: "Lipstick Clicker", price: 5, inStock: true, stock: 4, img: "lipstick-clicker.jpg",
+   note: "A red lipstick in a pink and silver tube. Press the lipstick to click."},
+  {name: "Powder Brush Clicker", price: 5, inStock: true, stock: 6, img: "powder-brush-clicker.jpg",
+   note: "A fluffy white powder puff with a red bow in a pink case. Press the top to click."},
+  {name: "Makeup Brush Clicker", price: 5, inStock: true, stock: 5, img: "makeup-brush-clicker.jpg",
+   note: "A white makeup brush with a silver and pink handle. Press the brush to click."},
   {name: "Softball Glove Clicker (Brown)", price: 7, inStock: true, stock: 8, img: "glove-clicker-brown.jpg",
    note: "A softball in a brown glove. Press the ball to click."},
   {name: "Softball Glove Clicker (Beige/Tan)", price: 7, inStock: true, stock: 7, img: "glove-clicker-tan.jpg",
@@ -31,7 +37,6 @@ window.E3D_DESIGNS = [
    note: "A white sneaker with black details and a black striped sock. Press the sock to click."}
   // Not selling yet (move back up when ready):
   // {name: "Shoe with sock", price: 8,  inStock: true},
-  // {name: "Lipstick",       price: 7,  inStock: true},
   // {name: "N1KE Shoebox Clicker", price: 7, inStock: true},
   // {name: "Custom clicker", price: 14, inStock: true}
 ];
