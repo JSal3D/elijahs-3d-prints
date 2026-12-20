@@ -766,7 +766,7 @@ function drawDesigns(){
     info.appendChild(el("span", "nm", d.name));
     info.appendChild(el("span", "pr", "$" + d.price));
     if (d.note) info.appendChild(el("span", "dnote", d.note));
-    if (d.inStock && d.stock) info.appendChild(el("span", "badge", "Only " + d.stock + " made"));
+    if (d.inStock && d.stock) info.appendChild(el("span", "badge", d.stock + " in stock"));
     if (!d.inStock) info.appendChild(el("span", "badge", "Sold out"));
     card.appendChild(info);
     var st = el("div", "step");
