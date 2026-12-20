@@ -83,6 +83,8 @@ textarea{padding:10px 12px;min-height:56px;resize:vertical}
 .ln{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px dashed #bbb;padding:4px 0}
 .ctot{display:flex;justify-content:space-between;align-items:baseline;font:700 1.4rem var(--disp)}
 details summary{cursor:pointer;font-weight:700}
+.btn.rm{background:#fff;color:var(--bad);border-color:var(--bad);box-shadow:0 3px 0 var(--bad);min-height:44px}
+.btn.rm.sure{background:var(--bad);color:#fff}
 .del{color:var(--bad);background:none;border:0;font-weight:700;cursor:pointer;padding:8px 0;text-align:left}
 .gate{max-width:420px;margin:40px auto;padding:0 16px}
 .newi{display:grid;grid-template-columns:1fr 100px auto;gap:8px;align-items:end}
@@ -211,6 +213,17 @@ function renderMain(){
   sw.appendChild(seg); ctl.appendChild(sw); hc.appendChild(ctl);
   var msg = el("p", "msg"); msg.id = "cmsg"; hc.appendChild(msg);
   if (c.saved) hc.appendChild(el("p", "hint", "✓ Saved as order " + c.saved + ". Items are locked; Paid/Unpaid still updates the order."));
+  var rm = el("button", "btn rm", c.saved ? "Remove tab from list (order stays saved)" : "Remove tab"); rm.type = "button";
+  rm.addEventListener("click", function(){
+    if (!rm.classList.contains("sure")) {
+      rm.classList.add("sure");
+      rm.textContent = c.saved ? "Tap again to remove " + c.name : (custTotal(c) ? "Not saved! Tap again to delete " + c.name + "’s tab" : "Tap again to remove " + c.name);
+      setTimeout(function(){ if (rm.isConnected && rm.classList.contains("sure")) { rm.classList.remove("sure"); rm.textContent = c.saved ? "Remove tab from list (order stays saved)" : "Remove tab"; } }, 4000);
+      return;
+    }
+    S.customers = S.customers.filter(function(x){ return x !== c; }); S.open = null; save(); render();
+  });
+  hc.appendChild(rm);
   m.appendChild(hc);
 
   /* designs grid */
@@ -255,9 +268,6 @@ function renderMain(){
   if (!c.saved) {
     var sv = el("button", "btn dark", "Save this tab to Orders"); sv.type = "button"; sv.disabled = !custTotal(c);
     sv.addEventListener("click", function(){ saveCust(c).then(render); }); tc.appendChild(sv);
-    var del = el("button", "del", "Close " + c.name + "’s tab without saving"); del.type = "button";
-    del.addEventListener("click", function(){ if (confirm("Remove " + c.name + "’s tab?")) { S.customers = S.customers.filter(function(x){ return x !== c; }); S.open = null; save(); render(); } });
-    tc.appendChild(del);
   }
   m.appendChild(tc);
   m.appendChild(itemsCard());
@@ -366,8 +376,12 @@ $("saveall").addEventListener("click", function(){
   })();
 });
 $("clearlive").addEventListener("click", function(){
-  var unsaved = S.customers.filter(function(c){ return !c.saved && custTotal(c); }).length;
-  if (!confirm(unsaved ? unsaved + " tab(s) aren’t saved yet and will be lost. Clear anyway?" : "Clear all tabs from this device?")) return;
+  var b = this, unsaved = S.customers.filter(function(c){ return !c.saved && custTotal(c); }).length;
+  if (!b.dataset.sure) {
+    b.dataset.sure = "1"; b.textContent = unsaved ? unsaved + " not saved! Tap again to clear all" : "Tap again to clear all tabs";
+    setTimeout(function(){ delete b.dataset.sure; b.textContent = "Clear all tabs"; }, 4000); return;
+  }
+  delete b.dataset.sure; b.textContent = "Clear all tabs";
   S.customers = []; S.open = null; save(); render();
 });
 
