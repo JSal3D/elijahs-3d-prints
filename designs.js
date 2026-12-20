@@ -1,0 +1,13 @@
+/* Elijah's 3D Prints: clicker designs for sale.
+   Used by the order page (elijahs3dprints.com) AND the Live Sales page, so add designs here once.
+   stock = starting count; the live number comes from the Stock tab of the order sheet. */
+window.E3D_DESIGNS = [
+  // stock = how many are left (one order can't go over it). Lower it as they sell; 0 shows Sold out.
+  {name: "Mini Mystery Dumpling Clicker", price: 5, inStock: true, stock: 15, img: "dumpling-clicker.jpg",
+   note: "Blind pack: which one will you get? Rare: Rainbow Silk, Gold Silk, Green Glow. Common: Light Pink, Yellow."}
+  // Not selling yet (move back up when ready):
+  // {name: "Shoe with sock", price: 8,  inStock: true},
+  // {name: "Lipstick",       price: 7,  inStock: true},
+  // {name: "Shoe box",       price: 7,  inStock: true},
+  // {name: "Custom clicker", price: 14, inStock: true}
+];

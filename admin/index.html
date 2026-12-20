@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin – Elijah’s 3D Prints</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#FF6A1A">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#E9EDF7;--ink:#111;--mute:#4A4F5C;--edge:#111;--or:#FF6A1A;--ok:#1f8a4c;--bad:#B42318;--disp:Fredoka,ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "DM Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+[hidden]{display:none!important}
+h1,h2{font-family:var(--disp);margin:0}
+.top{background:var(--or);border-bottom:3px solid var(--edge);padding:14px 16px;display:flex;align-items:center;gap:12px}
+.top img{width:48px;height:48px;border-radius:12px;border:2px solid var(--edge);background:#fff;object-fit:contain}
+.top h1{font-size:1.5rem;line-height:1.1}
+.top small{display:block;font:500 .85rem "DM Sans",sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:16px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.stat{background:#fff;border:2px solid var(--edge);border-radius:16px;padding:10px 12px}
+.stat b{display:block;font:700 1.6rem var(--disp)}
+.stat span{color:var(--mute);font-size:.85rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.tile{display:flex;gap:14px;align-items:center;text-decoration:none;color:var(--ink);background:#fff;border:2px solid var(--edge);border-radius:18px;box-shadow:0 4px 0 var(--edge);padding:16px;min-height:96px}
+.tile:active{transform:translateY(3px);box-shadow:0 1px 0 var(--edge)}
+.tile .ic{flex:none;width:56px;height:56px;border-radius:14px;border:2px solid var(--edge);display:flex;align-items:center;justify-content:center;font-size:1.8rem}
+.tile h2{font-size:1.2rem}
+.tile p{margin:2px 0 0;color:var(--mute);font-size:.9rem}
+.tag{display:inline-block;font:600 .72rem "DM Sans",sans-serif;background:#111;color:#fff;border-radius:999px;padding:1px 8px;margin-left:4px;vertical-align:middle}
+.card{background:#fff;border:2px solid var(--edge);border-radius:18px;box-shadow:3px 3px 0 var(--edge);padding:16px;display:flex;flex-direction:column;gap:10px}
+input{font:inherit;background:#F5F7FC;border:2px solid var(--edge);border-radius:12px;padding:0 12px;min-height:46px;width:100%}
+.btn{font:700 1rem var(--disp);border:2px solid var(--edge);border-radius:12px;box-shadow:0 3px 0 var(--edge);background:var(--or);min-height:46px;padding:0 16px;cursor:pointer;color:#111}
+.hint{color:var(--mute);font-size:.85rem;margin:0}
+.msg{font-weight:700;color:var(--bad)}
+.msg:empty{display:none}
+.gate{max-width:420px;margin:40px auto;padding:0 16px}
+.lock{background:none;border:0;color:var(--mute);text-decoration:underline;font:inherit;cursor:pointer;padding:8px 0}
+</style>
+</head>
+<body>
+
+<div class="gate" id="gate" hidden>
+<form class="card" id="gf">
+<h1 style="font-size:1.6rem">Shop admin</h1>
+<p class="hint">Enter your Orders Board key. It’s saved on this device only.</p>
+<input id="gk" type="password" autocomplete="off" placeholder="Board key" aria-label="Board key">
+<button class="btn" type="submit">Open</button>
+<p class="msg" id="gmsg"></p>
+</form>
+</div>
+
+<div id="app" hidden>
+<header class="top">
+<img src="/logo.png" alt="">
+<h1>Shop admin<small>Elijah’s 3D Prints</small></h1>
+</header>
+<main class="wrap">
+<section class="stats" aria-label="Right now">
+<div class="stat"><b id="sNew">–</b><span>new orders</span></div>
+<div class="stat"><b id="sPaid">–</b><span>paid, to print</span></div>
+<div class="stat"><b id="sReady">–</b><span>ready for pickup</span></div>
+<div class="stat"><b id="sShop">–</b><span id="sShopL">website</span></div>
+</section>
+
+<nav class="grid" id="tiles" aria-label="Pages"></nav>
+
+<p class="hint" id="stockline"></p>
+<button class="lock" id="lock" type="button">Lock this device (forget key)</button>
+</main>
+</div>
+
+<script>
+var ORDER_SHEET_URL = "https://script.google.com/macros/s/AKfycbwLC21gwD1JWAfRKAXw_LF--RJCtioLkQyRdV9nXDSqGxnPBE96UzcAObjuIMRIJaQA4Q/exec";
+
+/* Add new pages here: one line each */
+var PAGES = [
+  {href: "/live/",   icon: "🔴", bg: "#FFE1E1", title: "Live Sales",     text: "Customer tabs for Facebook Lives", tag: "Private"},
+  {href: "/board/",  icon: "📋", bg: "#E1ECFF", title: "Orders Board",   text: "Update order status, text customers", tag: "Private"},
+  {href: "/status/", icon: "🔎", bg: "#E3F6E8", title: "Check my order", text: "What customers see when they look up an order"},
+  {href: "/",        icon: "🛒", bg: "#FFE8D6", title: "Order form",     text: "Your public order page"}
+];
+
+function $(id){ return document.getElementById(id); }
+function store(k, v){ try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+function load(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }
+
+function tiles(){
+  var host = $("tiles"); host.textContent = "";
+  PAGES.forEach(function(p){
+    var a = document.createElement("a"); a.className = "tile"; a.href = p.href;
+    var ic = document.createElement("span"); ic.className = "ic"; ic.style.background = p.bg; ic.textContent = p.icon; ic.setAttribute("aria-hidden", "true");
+    var t = document.createElement("div");
+    var h = document.createElement("h2"); h.textContent = p.title;
+    if (p.tag) { var g = document.createElement("span"); g.className = "tag"; g.textContent = p.tag; h.appendChild(g); }
+    var x = document.createElement("p"); x.textContent = p.text;
+    t.appendChild(h); t.appendChild(x); a.appendChild(ic); a.appendChild(t); host.appendChild(a);
+  });
+}
+function counts(orders){
+  var n = {New: 0, Paid: 0, Printing: 0, Ready: 0};
+  (orders || []).forEach(function(o){ if (o.status in n) n[o.status]++; });
+  $("sNew").textContent = n.New; $("sPaid").textContent = n.Paid + n.Printing; $("sReady").textContent = n.Ready;
+}
+function shop(){
+  fetch(ORDER_SHEET_URL + "?action=shop&t=" + Date.now()).then(function(r){ return r.json(); }).then(function(d){
+    $("sShop").textContent = d.open === false ? "Closed" : "Open";
+    $("sShop").style.color = d.open === false ? "var(--bad)" : "var(--ok)";
+    $("sShopL").textContent = d.notice ? "website · banner on" : "website";
+    var s = d.stock || {}, k = Object.keys(s);
+    $("stockline").textContent = k.length ? "Stock: " + k.map(function(n){ return n + " " + s[n]; }).join(" · ") : "";
+  }).catch(function(){});
+}
+function start(key, d){
+  $("gate").hidden = true; $("app").hidden = false;
+  tiles(); counts(d && d.orders); shop();
+  setInterval(function(){
+    fetch(ORDER_SHEET_URL + "?action=board&key=" + encodeURIComponent(key) + "&t=" + Date.now()).then(function(r){ return r.json(); })
+      .then(function(x){ if (x && x.ok) counts(x.orders); }).catch(function(){});
+  }, 60000);
+}
+function check(key, fromForm){
+  if (fromForm) $("gmsg").textContent = "Checking…";
+  fetch(ORDER_SHEET_URL + "?action=board&key=" + encodeURIComponent(key) + "&t=" + Date.now()).then(function(r){ return r.json(); })
+    .then(function(d){
+      if (d && d.ok) { store("e3d_board_key", key); start(key, d); }
+      else { store("e3d_board_key", null); $("app").hidden = true; $("gate").hidden = false; $("gmsg").textContent = fromForm ? "That key didn’t work." : ""; }
+    })
+    .catch(function(){ if (fromForm) $("gmsg").textContent = "Couldn’t check the key. Try again."; else start(key, null); });
+}
+$("gf").addEventListener("submit", function(e){ e.preventDefault(); var k = $("gk").value.trim(); if (k) check(k, true); });
+$("lock").addEventListener("click", function(){ store("e3d_board_key", null); location.reload(); });
+(function(){ var k = load("e3d_board_key"); if (k) check(k, false); else $("gate").hidden = false; })();
+</script>
+</body>
+</html>

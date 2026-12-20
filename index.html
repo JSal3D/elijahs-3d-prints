@@ -357,6 +357,7 @@ a.go2,button.go2{display:flex;align-items:center;justify-content:center;text-dec
 
 </main>
 
+<script src="designs.js"></script>
 <script>
 /* ===========================================================
    SHOP SETTINGS: the easy-to-change part
@@ -376,16 +377,7 @@ var PICKUP_NOTE = "Pickup is from a residential address in Alice, Texas. I’ll 
 var NOTICE = "";              // a banner at the top, for example: Closed this weekend
 var BAR_IN_STOCK = true;      // keychain clicker bars
 var PER_CAP = 2;              // price per cap
-var DESIGNS = [
-  // stock = how many are left (one order can't go over it). Lower it as they sell; 0 shows Sold out.
-  {name: "Mini Mystery Dumpling Clicker", price: 5, inStock: true, stock: 15, img: "dumpling-clicker.jpg",
-   note: "Blind pack: which one will you get? Rare: Rainbow Silk, Gold Silk, Green Glow. Common: Light Pink, Yellow."}
-  // Not selling yet (move back up when ready):
-  // {name: "Shoe with sock", price: 8,  inStock: true},
-  // {name: "Lipstick",       price: 7,  inStock: true},
-  // {name: "Shoe box",       price: 7,  inStock: true},
-  // {name: "Custom clicker", price: 14, inStock: true}
-];
+var DESIGNS = window.E3D_DESIGNS || [];   // edit designs in designs.js (shared with the Live Sales page)
 var OUT_COLORS = [];
 var HIDE_COLORS = ["White", "Green", "Gray"];   // colors not offered for caps
 var SYMBOLS = [["♥","Filled heart"],["♡","Heart outline"],["☺","Smiley face"],["✝","Cross"],["♠","Spade"],["♦","Diamond"],["♣","Club"],["$","Dollar sign"],["★","Star"],["☠","Skull and crossbones"],["☢","Radiation"],["♪","Music note"],["!","Exclamation mark"],["%","Percent"],["&","Ampersand"],["∞","Infinity"],["☮","Peace sign"]];
