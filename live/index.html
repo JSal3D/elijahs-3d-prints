@@ -208,7 +208,8 @@ function fixCust(c){
   if (c.saved && !Object.keys(c.savedQty).length) c.savedQty = JSON.parse(JSON.stringify(c.qty));
   return c;
 }
-var VIEW = "tab";
+var VIEW = "tab", MSG = null;
+function flash(c, t, bad){ MSG = {id: c.id, t: t, bad: !!bad}; var m = $("cmsg"); if (m && S.open === c.id) { m.textContent = t; m.className = "msg" + (bad ? " bad" : ""); } }
 function pending(name){ var n = 0; S.customers.forEach(function(c){ n += newQty(c, name); }); return n; }
 function left(name){ return (name in STOCK) ? Math.max(0, STOCK[name] - pending(name)) : null; }
 function newNum(){
@@ -296,7 +297,7 @@ function renderTabs(){
     b.addEventListener("click", function(){
       if (b._dragged) return;
       if (SWIPED) { var was = SWIPED; closeSwiped(); if (was === c.id) return; }
-      S.open = c.id; VIEW = "tab"; save(); render(); if (window.innerWidth <= 820) $("main").scrollIntoView({behavior: "smooth"});
+      S.open = c.id; VIEW = "tab"; MSG = null; save(); render(); if (window.innerWidth <= 820) $("main").scrollIntoView({behavior: "smooth"});
     });
     swipe(row, b, c);
     row.appendChild(acts); row.appendChild(b); host.appendChild(row);
@@ -329,7 +330,8 @@ function renderMain(){
   });
   sw.appendChild(seg); ctl.appendChild(sw); hc.appendChild(ctl);
   var msg = el("p", "msg"); msg.id = "cmsg"; hc.appendChild(msg);
-  if (isSaved(c)) hc.appendChild(el("p", "hint", "✓ Saved as order " + c.orders.map(short).join(", ") + ". Want more? Tap designs below and save them as an add-on order. Paid/Unpaid updates all their orders."));
+  if (MSG && MSG.id === c.id) { msg.textContent = MSG.t; msg.className = "msg" + (MSG.bad ? " bad" : ""); }
+  if (isSaved(c)) hc.appendChild(el("p", "hint", "✓ Saved as order " + c.orders.map(short).join(", ") + ". Want more? Tap designs below, then tap Add to their order. Add-ons go on the same order."));
   var rm = el("button", "btn rm", "🗑 Delete " + c.name + "’s tab"); rm.type = "button";
   rm.addEventListener("click", function(){ askDelete(c); });
   hc.appendChild(rm);
@@ -380,7 +382,7 @@ function renderMain(){
   var nl = el("label", "f", "Notes (phone, pickup or ship, anything)"); var nt = el("textarea"); nt.rows = 2; nt.value = c.notes || "";
   nt.addEventListener("input", function(){ c.notes = nt.value; save(); }); nl.appendChild(nt); tc.appendChild(nl);
   if (hasNew(c) || !isSaved(c)) {
-    var sv = el("button", "btn dark", isSaved(c) ? "Save add-on order (+" + money(newTotal(c)) + ")" : "Save this tab to Orders"); sv.type = "button"; sv.disabled = !hasNew(c);
+    var sv = el("button", "btn dark", isSaved(c) ? "Add to their order " + short(c.orders[0]) + " (+" + money(newTotal(c)) + ")" : "Save this tab to Orders"); sv.type = "button"; sv.disabled = !hasNew(c);
     sv.addEventListener("click", function(){ saveCust(c).then(render); }); tc.appendChild(sv);
   }
   m.appendChild(tc);
@@ -417,8 +419,8 @@ function itemsCard(){
 function setPaid(c, v){
   c.paid = v; save(); render();
   if (isSaved(c)) Promise.all(c.orders.map(function(o){ return setStatus(o, v ? "Paid" : "New"); })).then(function(r){
-    var ok = r.every(Boolean), m = $("cmsg");
-    if (m) m.textContent = ok ? "Order " + c.orders.map(short).join(", ") + " marked " + (v ? "Paid" : "Unpaid") + "." : "Couldn’t update the order. Change it on the Orders Board.";
+    var ok = r.every(Boolean);
+    flash(c, ok ? "Order " + c.orders.map(short).join(", ") + " marked " + (v ? "Paid" : "Unpaid") + "." : "Couldn’t update the order. Change it on the Orders Board.", !ok);
   });
 }
 function setStatus(order, st){
@@ -432,9 +434,24 @@ function orderText(c, num, when){
   if (c.notes) lines.push("Notes: " + c.notes);
   return lines.join("\n");
 }
+function saveAddon(c){
+  var lines = newNames(c).map(function(n){ return newQty(c, n) + " x " + n; }).join("\n"), add = newTotal(c), num = c.orders[0];
+  flash(c, "Adding to order " + short(num) + "…");
+  return fetch(ORDER_SHEET_URL + "?action=addon&key=" + encodeURIComponent(KEY) + "&order=" + encodeURIComponent(num) + "&items=" + encodeURIComponent(lines) + "&add=" + add + "&t=" + Date.now())
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      var ok = !!(d && d.ok);
+      if (ok) { c.savedQty = JSON.parse(JSON.stringify(c.qty)); save(); }
+      var why = !d ? "" : d.error === "canceled" ? " That order is Canceled." : d.error === "notfound" ? " That order isn’t in your sheet anymore." : d.ok === undefined ? " Update your order script first (v5)." : "";
+      flash(c, ok ? "✓ Added to order " + short(num) + ". New total " + d.total + "." : "Couldn’t add to the order." + why, !ok);
+      return ok;
+    })
+    .catch(function(){ flash(c, "Couldn’t add to the order. Check your connection and try again.", true); return false; });
+}
 function saveCust(c){
   fixCust(c);
   if (!hasNew(c)) return Promise.resolve(true);
+  if (isSaved(c)) return saveAddon(c);
   var num = newNum(), when = new Date().toLocaleString([], {month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit"});
   var d = {
     order: num, placed: when, name: c.name, phone: (String(c.notes || "").match(/(\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}/) || [""])[0],
@@ -443,13 +460,13 @@ function saveCust(c){
     total: money(newTotal(c)), delivery: /ship/i.test(c.notes || "") ? "Ship" : "Pickup (Alice, TX)", address: "",
     payment: c.pay || "Not chosen", text: orderText(c, num, when)
   };
-  var m = $("cmsg"); if (m && S.open === c.id) { m.className = "msg"; m.textContent = "Saving…"; }
+  flash(c, "Saving…");
   return fetch(ORDER_SHEET_URL, {method: "POST", mode: "no-cors", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify(d)})
     .then(function(){ return new Promise(function(r){ setTimeout(r, 1200); }); })
     .then(function(){ return setStatus(num, c.paid ? "Paid" : "New"); })
     .then(function(ok){
       if (ok) { c.orders.push(num); c.saved = c.orders[0]; c.savedQty = JSON.parse(JSON.stringify(c.qty)); save(); }
-      var m2 = $("cmsg"); if (m2 && S.open === c.id) { m2.textContent = ok ? "Saved as order " + num.slice(-4) + "." : "Couldn’t save. Check your connection and try again."; m2.className = "msg" + (ok ? "" : " bad"); }
+      flash(c, ok ? "✓ Saved as order " + num.slice(-4) + "." : "Couldn’t save. Check your connection and try again.", !ok);
       return ok;
     })
     .catch(function(){ return false; });
@@ -489,8 +506,8 @@ function confirmSaveAll(after){
   if (!todo.length) { ask("Nothing new to save", "Every tab is already saved to your Orders.", "OK", function(){}); return; }
   var tot = 0; todo.forEach(function(c){ tot += newTotal(c); });
   var adds = todo.filter(isSaved).length;
-  ask("Save " + todo.length + " tab" + (todo.length === 1 ? "" : "s") + " as new orders?",
-    todo.map(function(c){ return c.name + " " + money(newTotal(c)); }).join(" · ") + ". Total " + money(tot) + "." + (adds ? " " + (adds === 1 ? "1 is an add-on" : adds + " are add-ons") + " to an order already saved." : "") + " Stock goes down and they show on your Orders Board.",
+  ask("Save " + todo.length + " tab" + (todo.length === 1 ? "" : "s") + " to Orders?",
+    todo.map(function(c){ return c.name + " " + money(newTotal(c)); }).join(" · ") + ". Total " + money(tot) + "." + (adds ? " " + (adds === 1 ? "1 is an add-on that goes onto their existing order." : adds + " are add-ons that go onto their existing orders.") : "") + " Stock goes down and they show on your Orders Board.",
     "Save all", function(){ saveAll(todo, after); });
 }
 function saveAll(todo, after){
