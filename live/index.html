@@ -110,6 +110,17 @@ textarea{padding:10px 12px;min-height:56px;resize:vertical}
 .step .q{font:700 1.05rem var(--disp)}
 .lines{display:flex;flex-direction:column;gap:6px}
 .ln{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px dashed #bbb;padding:4px 0}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.pc{border:2px solid var(--edge);border-radius:12px;background:#fff;overflow:hidden;display:flex;flex-direction:column}
+.pc.has{box-shadow:0 0 0 3px var(--or)}
+.pc.out{opacity:.5}
+.pc .pa{border:0;background:transparent;padding:8px 10px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-height:52px}
+.pc .pa:disabled{cursor:default}
+.pc .pn{font:600 .95rem var(--disp);line-height:1.15}
+.pc .pl{font-size:.75rem;color:var(--mute)}
+.pc .ps{display:flex;align-items:center;justify-content:space-between;border-top:2px solid var(--edge);padding:4px 6px;background:#FFF1E6}
+.pc .ps button{width:36px;height:32px;border:2px solid var(--edge);border-radius:8px;background:#fff;font:700 1.1rem var(--disp);cursor:pointer}
+.pc .ps button:disabled{opacity:.35}
 .ctot{display:flex;justify-content:space-between;align-items:baseline;font:700 1.4rem var(--disp)}
 details summary{cursor:pointer;font-weight:700}
 .modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px}
@@ -194,13 +205,22 @@ function catalog(){
   var extra = (S.items || []).filter(function(i){ return !site.some(function(s){ return s.name === i.name; }); });
   return site.concat(extra);
 }
-function priceOf(n){ var it = catalog().filter(function(x){ return x.name === n; })[0]; return it ? it.price : 0; }
-function custTotal(c){ var t = 0; Object.keys(c.qty).forEach(function(n){ t += (c.qty[n] || 0) * priceOf(n); }); return t; }
+/* Pocket Pals: mix-and-match deal pricing (1 for $3, 2 for $5, 5 for $10) */
+var PALCFG = window.E3D_PALS || {single: 3, animals: []}, PALPRE = window.E3D_PAL_PREFIX || "Pocket Pal - ";
+function isPal(n){ return String(n).indexOf(PALPRE) === 0; }
+function palsPrice(n){ return window.E3D_palsPrice ? window.E3D_palsPrice(n) : n * PALCFG.single; }
+function priceOf(n){ if (isPal(n)) return PALCFG.single; var it = catalog().filter(function(x){ return x.name === n; })[0]; return it ? it.price : 0; }
+function lineSum(q){ var t = 0; Object.keys(q || {}).forEach(function(n){ t += (q[n] || 0) * priceOf(n); }); return t; }
+function palN(q){ var t = 0; Object.keys(q || {}).forEach(function(n){ if (isPal(n)) t += q[n] || 0; }); return t; }
+function qtyTotal(q){ var n = palN(q); return lineSum(q) - n * PALCFG.single + palsPrice(n); }
+function palDeal(q){ return lineSum(q) - qtyTotal(q); }
+function custTotal(c){ return qtyTotal(c.qty); }
 function cur(){ for (var i = 0; i < S.customers.length; i++) if (S.customers[i].id === S.open) return S.customers[i]; return null; }
 function isSaved(c){ return !!(c.orders && c.orders.length); }
 function newQty(c, n){ return Math.max(0, (c.qty[n] || 0) - ((c.savedQty || {})[n] || 0)); }
 function newNames(c){ return Object.keys(c.qty).filter(function(n){ return newQty(c, n) > 0; }); }
-function newTotal(c){ var t = 0; newNames(c).forEach(function(n){ t += newQty(c, n) * priceOf(n); }); return t; }
+function newTotal(c){ return qtyTotal(c.qty) - qtyTotal(c.savedQty || {}); }
+function newLineSum(c){ var t = 0; newNames(c).forEach(function(n){ t += newQty(c, n) * priceOf(n); }); return t; }
 function hasNew(c){ return newNames(c).length > 0; }
 function itemCount(c){ var t = 0; Object.keys(c.qty).forEach(function(n){ t += c.qty[n] || 0; }); return t; }
 function short(n){ return String(n).slice(-4); }
@@ -368,6 +388,7 @@ function renderMain(){
     g.appendChild(card);
   });
   gc.appendChild(g); m.appendChild(gc);
+  if (PALCFG.animals.length) m.appendChild(palsCard(c));
 
   /* the tab itself */
   var tc = el("section", "card");
@@ -380,6 +401,7 @@ function renderMain(){
     if (nq) { var r2 = el("div", "ln"), sp = el("span", null, nq + " × " + n); if (isSaved(c)) sp.appendChild(el("span", "newtag", "NEW")); r2.appendChild(sp); r2.appendChild(el("b", null, money(nq * priceOf(n)))); lines.appendChild(r2); }
   });
   tc.appendChild(lines);
+  if (palDeal(c.qty)) { var dl = el("div", "ln"); dl.appendChild(el("span", null, "Pocket Pals deal (" + palN(c.qty) + " pals)")); dl.appendChild(el("b", null, "-" + money(palDeal(c.qty)))); lines.appendChild(dl); }
   var ct = el("div", "ctot"); ct.appendChild(el("span", null, "Total")); ct.appendChild(el("span", null, money(custTotal(c)))); tc.appendChild(ct);
   var nl = el("label", "f", "Notes (phone, pickup or ship, anything)"); var nt = el("textarea"); nt.rows = 2; nt.value = c.notes || "";
   nt.addEventListener("input", function(){ c.notes = nt.value; save(); }); nl.appendChild(nt); tc.appendChild(nl);
@@ -391,6 +413,32 @@ function renderMain(){
   m.appendChild(itemsCard());
 }
 
+function palsCard(c){
+  var k = el("section", "card");
+  k.appendChild(el("h2", null, "Pocket Pals"));
+  var n = palN(c.qty);
+  k.appendChild(el("p", "hint", "1 for $3 · 2 for $5 · 5 for $10, mix and match." + (n ? " " + c.name + " has " + n + " = " + money(palsPrice(n)) + "." : "")));
+  var g = el("div", "pgrid");
+  PALCFG.animals.forEach(function(a){
+    var nm = PALPRE + a.name, q = c.qty[nm] || 0, sq = (c.savedQty || {})[nm] || 0, l = left(nm);
+    if (l == null) l = a.stock;
+    var box = el("div", "pc" + (q ? " has" : "") + (l <= 0 && !q ? " out" : ""));
+    var add = el("button", "pa"); add.type = "button"; add.disabled = l <= 0;
+    add.setAttribute("aria-label", "Add one " + a.name + " Pocket Pal to " + c.name);
+    add.appendChild(el("span", "pn", a.name)); add.appendChild(el("span", "pl", l > 0 ? l + " left" : "sold out"));
+    add.addEventListener("click", function(){ c.qty[nm] = q + 1; save(); render(); });
+    box.appendChild(add);
+    if (q) {
+      var st = el("div", "ps");
+      var mn = el("button", null, "−"); mn.type = "button"; mn.disabled = q <= sq; mn.setAttribute("aria-label", "Remove one " + a.name);
+      mn.addEventListener("click", function(){ if (q <= 1) delete c.qty[nm]; else c.qty[nm] = q - 1; save(); render(); });
+      st.appendChild(mn); st.appendChild(el("b", null, "× " + q)); box.appendChild(st);
+    }
+    g.appendChild(box);
+  });
+  k.appendChild(g);
+  return k;
+}
 function itemsCard(){
   var k = el("section", "card");
   k.appendChild(el("h2", null, "Live specials"));
@@ -432,6 +480,7 @@ function setStatus(order, st){
 function orderText(c, num, when){
   var lines = ["Order for Elijah’s 3D Prints (Facebook Live)" + (isSaved(c) ? " – add-on to order " + c.orders.map(short).join(", ") : ""), "Order #" + num, "Placed: " + when, ""];
   newNames(c).forEach(function(n){ lines.push(newQty(c, n) + " x " + n + " (" + money(priceOf(n) * newQty(c, n)) + ")"); });
+  if (newLineSum(c) - newTotal(c) > 0) lines.push("Pocket Pals deal: -" + money(newLineSum(c) - newTotal(c)));
   lines.push("", "Total: " + money(newTotal(c)), "", "Payment: " + (c.pay || "Not chosen") + (c.paid ? " (PAID)" : " (not paid yet)"), "Name: " + c.name);
   if (c.notes) lines.push("Notes: " + c.notes);
   return lines.join("\n");
@@ -458,7 +507,7 @@ function saveCust(c){
   var d = {
     order: num, placed: when, name: c.name, phone: (String(c.notes || "").match(/(\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}/) || [""])[0],
     email: "", notes: "Facebook Live" + (isSaved(c) ? " · Add-on to order " + c.orders.map(short).join(", ") : "") + (c.notes ? " · " + c.notes : ""),
-    items: newNames(c).map(function(n){ return newQty(c, n) + " x " + n; }).join("\n"),
+    items: newNames(c).map(function(n){ return newQty(c, n) + " x " + n; }).concat(newLineSum(c) - newTotal(c) > 0 ? ["Pocket Pals deal: -" + money(newLineSum(c) - newTotal(c))] : []).join("\n"),
     total: money(newTotal(c)), delivery: /ship/i.test(c.notes || "") ? "Ship" : "Pickup (Alice, TX)", address: "",
     payment: c.pay || "Not chosen", text: orderText(c, num, when)
   };
@@ -541,6 +590,7 @@ function reportText(){
   cs.forEach(function(c){
     L.push("", c.name + " – " + money(custTotal(c)) + " – " + (c.pay || "No payment chosen") + " – " + (c.paid ? "PAID" : "UNPAID") + (isSaved(c) ? " – Order " + c.orders.map(short).join(", ") : "") + (hasNew(c) ? " – NOT SAVED" : ""));
     Object.keys(c.qty).forEach(function(n){ L.push("  " + c.qty[n] + " x " + n + " (" + money(c.qty[n] * priceOf(n)) + ")"); });
+    if (palDeal(c.qty)) L.push("  Pocket Pals deal: -" + money(palDeal(c.qty)));
     if (c.notes) L.push("  Notes: " + c.notes);
   });
   return L.join("\n");
@@ -588,6 +638,8 @@ function renderReport(m){
   ik.sort(function(a, b){ return items[b] - items[a]; }).forEach(function(k){
     var r = el("div", "ln"); r.appendChild(el("span", null, items[k] + " × " + k)); r.appendChild(el("b", null, money(items[k] * priceOf(k)))); il.appendChild(r);
   });
+  var dealAll = 0; cs.forEach(function(c){ dealAll += palDeal(c.qty); });
+  if (dealAll) { var dr = el("div", "ln"); dr.appendChild(el("span", null, "Pocket Pals deals")); dr.appendChild(el("b", null, "-" + money(dealAll))); il.appendChild(dr); }
   ic.appendChild(il); m.appendChild(ic);
 
   var cc = el("section", "card"); cc.appendChild(el("h2", null, "Customers"));
@@ -603,6 +655,7 @@ function renderReport(m){
     box.appendChild(meta);
     var ls = el("div", "lines");
     Object.keys(c.qty).forEach(function(k){ var r = el("div", "ln"); r.appendChild(el("span", null, c.qty[k] + " × " + k)); r.appendChild(el("b", null, money(c.qty[k] * priceOf(k)))); ls.appendChild(r); });
+    if (palDeal(c.qty)) { var pd = el("div", "ln"); pd.appendChild(el("span", null, "Pocket Pals deal")); pd.appendChild(el("b", null, "-" + money(palDeal(c.qty)))); ls.appendChild(pd); }
     box.appendChild(ls);
     if (c.notes) box.appendChild(el("p", "hint", "Notes: " + c.notes));
     var ed = el("button", "del", "Open " + c.name + "’s tab to add or edit →"); ed.type = "button"; ed.style.color = "#111";

@@ -77,3 +77,48 @@ window.E3D_DESIGNS = [
   // {name: "Shoe with sock", price: 8,  inStock: true},
   // {name: "Custom clicker", price: 14, inStock: true}
 ];
+
+/* Pocket Pals: little articulated animals, mix and match.
+   Deals: 1 for $3, 2 for $5, 5 for $10 (the best price is worked out automatically).
+   stock = how many you have; the live count comes from the Stock tab ("Pocket Pal - Turtle" etc). */
+window.E3D_PALS = {
+  single: 3,
+  deals: [[5, 10], [2, 5], [1, 3]],
+  animals: [
+    {name: "Axolotl", stock: 3},
+    {name: "Panda", stock: 7},
+    {name: "Gecko", stock: 4},
+    {name: "Chameleon", stock: 6},
+    {name: "Turtle", stock: 18},
+    {name: "Frog", stock: 18},
+    {name: "Chicken", stock: 7},
+    {name: "Kangaroo", stock: 19},
+    {name: "Starfish", stock: 10},
+    {name: "Monkey", stock: 18},
+    {name: "Crab", stock: 15},
+    {name: "Unicorn", stock: 6},
+    {name: "Penguin", stock: 5},
+    {name: "Flamingo", stock: 8},
+    {name: "Cow", stock: 5},
+    {name: "Shark", stock: 9},
+    {name: "Tiger", stock: 7},
+    {name: "Highland Cow", stock: 20},
+    {name: "Giraffe", stock: 23},
+    {name: "Pig", stock: 19},
+    {name: "Capybara", stock: 19},
+    {name: "Blue Fish (Dory)", stock: 19},
+    {name: "Clownfish (Nemo)", stock: 17},
+    {name: "Elephant", stock: 13},
+    {name: "Crocodile", stock: 18}
+  ]
+};
+window.E3D_PAL_PREFIX = "Pocket Pal - ";
+/* best price for n Pocket Pals using the deals */
+window.E3D_palsPrice = function (n) {
+  var deals = window.E3D_PALS.deals, best = [0];
+  for (var i = 1; i <= n; i++) {
+    best[i] = Infinity;
+    deals.forEach(function (d) { if (d[0] <= i && best[i - d[0]] + d[1] < best[i]) best[i] = best[i - d[0]] + d[1]; });
+  }
+  return best[n];
+};
