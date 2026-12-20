@@ -1214,6 +1214,16 @@ function applyShop(d){
   SHOP_CLOSED = d.open === false;
   $("closed").hidden = !SHOP_CLOSED;
   $("closedmsg").textContent = d.closedMessage || "We’re not taking orders right now. Check back soon!";
+  /* live stock from the Stock tab of the order sheet: {"Item name": number left} */
+  if (d.stock && typeof d.stock === "object") {
+    DESIGNS.forEach(function(it){
+      if (!(it.name in d.stock)) return;
+      var n = Math.max(0, parseInt(d.stock[it.name], 10) || 0);
+      it.stock = n; it.inStock = n > 0;
+      if ((qty[it.name] || 0) > n) qty[it.name] = n;
+    });
+    try { drawDesigns(); } catch (err) {}
+  }
   try { drawBases(); drawBar(); drawCart(); update(); } catch (err) {}
 }
 if (ORDER_SHEET_URL) fetch(ORDER_SHEET_URL + "?action=shop&t=" + Date.now()).then(function(r){ return r.json(); }).then(applyShop).catch(function(){});
