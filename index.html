@@ -36,6 +36,9 @@ h1,h2,h3,.key.tab{text-transform:uppercase;letter-spacing:.02em}
 .pal .pl{font-size:.78rem;color:#4A4F5C}
 .pal .step{justify-content:space-between}
 .paldeal{font-weight:700;margin:0}
+.deals{list-style:none;margin:2px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.deals li{align-self:flex-start;background:#fff;border:2px solid #111;border-radius:999px;padding:3px 14px;font-family:Fredoka,ui-rounded,system-ui,sans-serif;font-weight:600;font-size:1.05rem}
+.deals li b{font-weight:700}
 .paldeal:empty{display:none}
 
 :root{--bg:#E9EDF7;--card:#fff;--ink:#111;--mute:#4A4F5C;--edge:#111;--field:#F5F7FC;--or:#FF6A1A;--disp:Fredoka,ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;
@@ -312,7 +315,8 @@ a.go2,button.go2{display:flex;align-items:center;justify-content:center;text-dec
 <div id="items" class="dgrid v-s"></div>
 <section class="card or hero" id="palhero" hidden>
 <h1>Pocket Pals</h1>
-<p>Little articulated animals. Mix and match: <b>1 for $3 · 2 for $5 · 5 for $10</b></p>
+<p>Little articulated animals. Mix and match!</p>
+<ul class="deals"><li><b>1</b> for $3</li><li><b>2</b> for $5</li><li><b>5</b> for $10</li></ul>
 <p class="paldeal" id="paldeal" aria-live="polite"></p>
 </section>
 <div class="palgrid" id="pals"></div>

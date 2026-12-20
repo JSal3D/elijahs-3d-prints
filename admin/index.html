@@ -41,6 +41,17 @@ input{font:inherit;background:#F5F7FC;border:2px solid var(--edge);border-radius
 .msg{font-weight:700;color:var(--bad)}
 .msg:empty{display:none}
 .gate{max-width:420px;margin:40px auto;padding:0 16px}
+.stockcard{gap:12px}
+.sthead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.sthead h2{font-size:1.2rem}
+.stgroup h3{font:600 .95rem var(--disp);text-transform:uppercase;letter-spacing:.04em;margin:6px 0 6px;color:var(--mute)}
+.stlist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px}
+.stlist li{display:flex;align-items:center;justify-content:space-between;gap:10px;border:2px solid #E2E6F0;border-radius:10px;padding:7px 10px;background:#FAFBFE;font-size:.9rem;line-height:1.25}
+.stlist li b{flex:none;min-width:2.2em;text-align:center;font:700 .95rem var(--disp);border-radius:999px;padding:1px 8px;background:#111;color:#fff}
+.stlist li.low{border-color:#F5C26B;background:#FFF7E6}
+.stlist li.low b{background:#B45309}
+.stlist li.out{border-color:#F1A7A7;background:#FDECEC;color:var(--bad)}
+.stlist li.out b{background:var(--bad)}
 .lock{background:none;border:0;color:var(--mute);text-decoration:underline;font:inherit;cursor:pointer;padding:8px 0}
 </style>
 </head>
@@ -71,7 +82,10 @@ input{font:inherit;background:#F5F7FC;border:2px solid var(--edge);border-radius
 
 <nav class="grid" id="tiles" aria-label="Pages"></nav>
 
-<p class="hint" id="stockline"></p>
+<section class="card stockcard" id="stockcard" hidden>
+<div class="sthead"><h2>Current stock</h2><span class="hint" id="stsum"></span></div>
+<div id="stockbody"></div>
+</section>
 <button class="lock" id="lock" type="button">Lock this device (forget key)</button>
 </main>
 </div>
@@ -113,9 +127,32 @@ function shop(){
     $("sShop").textContent = d.open === false ? "Closed" : "Open";
     $("sShop").style.color = d.open === false ? "var(--bad)" : "var(--ok)";
     $("sShopL").textContent = d.notice ? "website · banner on" : "website";
-    var s = d.stock || {}, k = Object.keys(s);
-    $("stockline").textContent = k.length ? "Stock: " + k.map(function(n){ return n + " " + s[n]; }).join(" · ") : "";
+    stock(d.stock || {});
   }).catch(function(){});
+}
+/* stock card: clickers and Pocket Pals in tidy lists, low and sold-out items highlighted */
+function stock(s){
+  var names = Object.keys(s), body = $("stockbody");
+  $("stockcard").hidden = !names.length; body.textContent = "";
+  if (!names.length) return;
+  var PRE = "Pocket Pal - ", groups = [["Clickers", names.filter(function(n){ return n.indexOf(PRE) !== 0; })], ["Pocket Pals", names.filter(function(n){ return n.indexOf(PRE) === 0; })]];
+  var low = 0, out = 0;
+  groups.forEach(function(g){
+    if (!g[1].length) return;
+    var wrap = document.createElement("div"); wrap.className = "stgroup";
+    var h = document.createElement("h3"), tot = 0; g[1].forEach(function(n){ tot += s[n]; });
+    h.textContent = g[0] + " · " + tot + " total"; wrap.appendChild(h);
+    var ul = document.createElement("ul"); ul.className = "stlist";
+    g[1].forEach(function(n){
+      var v = s[n], li = document.createElement("li");
+      if (v <= 0) { li.className = "out"; out++; } else if (v <= 2) { li.className = "low"; low++; }
+      var t = document.createElement("span"); t.textContent = n.indexOf(PRE) === 0 ? n.slice(PRE.length) : n;
+      var b = document.createElement("b"); b.textContent = v <= 0 ? "Sold out" : String(v);
+      li.appendChild(t); li.appendChild(b); ul.appendChild(li);
+    });
+    wrap.appendChild(ul); body.appendChild(wrap);
+  });
+  $("stsum").textContent = (out ? out + " sold out · " : "") + (low ? low + " running low (2 or less)" : (out ? "" : "Everything in stock"));
 }
 function start(key, d){
   $("gate").hidden = true; $("app").hidden = false;
