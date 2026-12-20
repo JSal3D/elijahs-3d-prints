@@ -754,7 +754,7 @@ var MINUS = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke-
 function drawDesigns(){
   var host = $("items"); host.textContent = "";
   DESIGNS.forEach(function(d){
-    if (d.stock === 0) d.inStock = false;
+    if (d.stock === 0 || d.soon) d.inStock = false;
     var card = el("div", "item" + (d.inStock ? "" : " out") + (d.img ? " hasimg" : ""));
     if (d.img) { var im = el("img", "dimg"); im.src = d.img; im.alt = d.name + " photo"; im.loading = "lazy"; card.appendChild(im); }
     var info = el("div", "info");
@@ -762,7 +762,7 @@ function drawDesigns(){
     info.appendChild(el("span", "pr", "$" + d.price));
     if (d.note) info.appendChild(el("span", "dnote", d.note));
     if (d.inStock && d.stock) info.appendChild(el("span", "badge", d.stock + " in stock"));
-    if (!d.inStock) info.appendChild(el("span", "badge", "Sold out"));
+    if (!d.inStock) info.appendChild(el("span", "badge", d.soon ? "Coming soon" : "Sold out"));
     card.appendChild(info);
     var st = el("div", "step");
     var minus = el("button"), plus = el("button", "add"), q = el("span", "q", String(qty[d.name] || 0));

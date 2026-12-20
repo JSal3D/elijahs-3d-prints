@@ -7,6 +7,13 @@ window.E3D_DESIGNS = [
    note: "Blind pack: which one will you get? Rare: Rainbow Silk, Gold Silk, Green Glow. Common: Light Pink, Yellow."},
   {name: "Salted Butter Clicker", price: 5, inStock: true, stock: 4, img: "butter-clicker.jpg",
    note: "A stick of salted butter you can click. Press the top for a satisfying click."},
+  {name: "Pizza Clicker", price: 7, inStock: true, stock: 8, img: "pizza-clicker.jpg",
+   note: "A smiling pepperoni pizza slice. Press the pepperonis to click."},
+  // soon: true shows "Coming soon" (can't be ordered). Remove soon and add stock when ready.
+  {name: "Cereal with Spoon - Lucky Charms", price: 10, inStock: true, soon: true, img: "cereal-lucky-charms.jpg",
+   note: "A bowl of cereal with colorful marshmallows and a little spoon."},
+  {name: "Cereal with Spoon - Coco Puffs", price: 10, inStock: true, soon: true, img: "cereal-coco-puffs.jpg",
+   note: "A blue bowl of chocolate puffs with a little spoon."},
   {name: "Eyeshadow Palette Clicker", price: 8, inStock: true, stock: 6, img: "eyeshadow-clicker.jpg",
    note: "A mini eyeshadow palette with 4 clicky shades to press."},
   {name: "Lipstick Clicker", price: 5, inStock: true, stock: 4, img: "lipstick-clicker.jpg",

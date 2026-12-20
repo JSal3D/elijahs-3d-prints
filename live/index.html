@@ -189,7 +189,7 @@ function save(){ store("e3d_live", JSON.stringify(S)); }
 
 /* catalog = the website's designs (designs.js) + this Live's extra items */
 function catalog(){
-  var site = (window.E3D_DESIGNS || []).filter(function(d){ return d.inStock !== false; })
+  var site = (window.E3D_DESIGNS || []).filter(function(d){ return d.inStock !== false && !d.soon; })
     .map(function(d){ return {name: d.name, price: d.price, img: d.img ? "/" + d.img.replace(/^\//, "") : "", site: true}; });
   var extra = (S.items || []).filter(function(i){ return !site.some(function(s){ return s.name === i.name; }); });
   return site.concat(extra);
