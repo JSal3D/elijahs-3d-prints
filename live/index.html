@@ -64,6 +64,27 @@ textarea{padding:10px 12px;min-height:56px;resize:vertical}
 .dot.paid{background:var(--ok)}
 .dot.unpaid{background:#fff}
 .tab.saved .tn::after{content:" ✓";color:#1c4587}
+.tab.more .tn::after{content:" +new";color:#B42318;font-size:.8rem}
+.newtag{display:inline-block;background:#FFE1C7;border:1.5px solid var(--edge);border-radius:999px;font:700 .7rem var(--disp);padding:0 7px;margin-left:6px;vertical-align:middle}
+.pill{display:inline-block;border:2px solid var(--edge);border-radius:999px;font:700 .78rem var(--disp);padding:1px 9px}
+.pill.paid{background:var(--ok);color:#fff}
+.pill.unpaid{background:#FDE7E7;color:var(--bad)}
+.pill.nos{background:#FFE1C7}
+@media (max-width:820px){body.reporting .side{display:none}}
+.btn.end{background:#E0201B;color:#fff}
+.rhead{background:#111;color:#fff;border-radius:18px;border:2px solid var(--edge);box-shadow:3px 3px 0 var(--or);padding:18px;display:flex;flex-direction:column;gap:12px}
+.rhead small{color:#ccc;font-size:.85rem}
+.rhead .big{font:700 3rem var(--disp);line-height:1}
+.rstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.rstats div{background:#222;border-radius:12px;padding:8px 10px}
+.rstats b{display:block;font:700 1.3rem var(--disp)}
+.rstats span{font-size:.78rem;color:#ccc}
+.rc{border:2px solid var(--edge);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.rc .top2{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rc .top2 h3{font-size:1.15rem;flex:1;min-width:0}
+.rc .top2 .a{font:700 1.2rem var(--disp)}
+.rc .meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:.85rem;color:var(--mute)}
+.btnrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
 .empty{color:var(--mute);text-align:center;padding:12px}
 .cust-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .cust-head h2{font-size:1.6rem;flex:1;min-width:0}
@@ -133,6 +154,7 @@ details summary{cursor:pointer;font-weight:700}
 <p class="hint" style="margin:0">Swipe a name left to clear or delete it.</p>
 <nav class="tabs" id="tabs" aria-label="Open tabs"></nav>
 <hr style="border:0;border-top:2px dashed #bbb;width:100%;margin:4px 0">
+<button class="btn end" id="endlive" type="button">⏹ End Live &amp; see report</button>
 <button class="btn dark" id="saveall" type="button">Save all tabs to Orders</button>
 <p class="msg" id="savemsg" aria-live="polite"></p>
 <p class="hint">Each tab becomes an order in your sheet: stock goes down and it shows on your Orders Board.</p>
@@ -173,7 +195,21 @@ function catalog(){
 function priceOf(n){ var it = catalog().filter(function(x){ return x.name === n; })[0]; return it ? it.price : 0; }
 function custTotal(c){ var t = 0; Object.keys(c.qty).forEach(function(n){ t += (c.qty[n] || 0) * priceOf(n); }); return t; }
 function cur(){ for (var i = 0; i < S.customers.length; i++) if (S.customers[i].id === S.open) return S.customers[i]; return null; }
-function pending(name){ var n = 0; S.customers.forEach(function(c){ if (!c.saved) n += c.qty[name] || 0; }); return n; }
+function isSaved(c){ return !!(c.orders && c.orders.length); }
+function newQty(c, n){ return Math.max(0, (c.qty[n] || 0) - ((c.savedQty || {})[n] || 0)); }
+function newNames(c){ return Object.keys(c.qty).filter(function(n){ return newQty(c, n) > 0; }); }
+function newTotal(c){ var t = 0; newNames(c).forEach(function(n){ t += newQty(c, n) * priceOf(n); }); return t; }
+function hasNew(c){ return newNames(c).length > 0; }
+function itemCount(c){ var t = 0; Object.keys(c.qty).forEach(function(n){ t += c.qty[n] || 0; }); return t; }
+function short(n){ return String(n).slice(-4); }
+function fixCust(c){
+  if (!c.savedQty) c.savedQty = {};
+  if (!c.orders) c.orders = c.saved ? [c.saved] : [];
+  if (c.saved && !Object.keys(c.savedQty).length) c.savedQty = JSON.parse(JSON.stringify(c.qty));
+  return c;
+}
+var VIEW = "tab";
+function pending(name){ var n = 0; S.customers.forEach(function(c){ n += newQty(c, name); }); return n; }
 function left(name){ return (name in STOCK) ? Math.max(0, STOCK[name] - pending(name)) : null; }
 function newNum(){
   var d = new Date(), A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", r = "", i, rnd = new Uint8Array(4);
@@ -181,7 +217,7 @@ function newNum(){
   return "E3D-" + ("0" + (d.getMonth() + 1)).slice(-2) + ("0" + d.getDate()).slice(-2) + String(d.getFullYear()).slice(-2) + "-" + r;
 }
 
-function render(){ renderTop(); renderTabs(); renderMain(); }
+function render(){ document.body.classList.toggle("reporting", VIEW === "report"); renderTop(); renderTabs(); renderMain(); }
 
 function renderTop(){
   var grand = 0, paid = 0;
@@ -197,12 +233,13 @@ function ask(title, text, yes, fn){
 }
 function closeModal(){ $("modal").hidden = true; MODAL_FN = null; }
 function askClear(c){
-  ask("Clear " + c.name + "’s tab?", "This removes all items (" + money(custTotal(c)) + ") from the tab. The name stays so you can add new items.", "Clear tab", function(){
-    c.qty = {}; c.notes = ""; SWIPED = null; S.open = c.id; save(); render();
+  var saved = isSaved(c);
+  ask("Clear " + c.name + "’s tab?", saved ? "This removes the new items (" + money(newTotal(c)) + ") that aren’t saved yet. Their saved order stays as it is." : "This removes all items (" + money(custTotal(c)) + ") from the tab. The name stays so you can add new items.", "Clear tab", function(){
+    c.qty = saved ? JSON.parse(JSON.stringify(c.savedQty)) : {}; if (!saved) c.notes = ""; SWIPED = null; S.open = c.id; VIEW = "tab"; save(); render();
   });
 }
 function askDelete(c){
-  ask("Delete " + c.name + "’s tab?", c.saved ? "It’s removed from this list. The saved order stays in your sheet." : (custTotal(c) ? "This tab isn’t saved yet. Its " + money(custTotal(c)) + " in items will be lost." : "The tab is removed from the list."), "Delete", function(){
+  ask("Delete " + c.name + "’s tab?", (hasNew(c) ? money(newTotal(c)) + " in items aren’t saved yet and will be lost. " : "") + (isSaved(c) ? "Their saved order stays in your sheet." : (hasNew(c) ? "" : "The tab is removed from the list.")), "Delete", function(){
     S.customers = S.customers.filter(function(x){ return x !== c; }); if (S.open === c.id) S.open = null; SWIPED = null; save(); render();
   });
 }
@@ -244,22 +281,22 @@ function renderTabs(){
     var acts = el("div", "acts");
     var cl = el("button", "clr"); cl.type = "button"; cl.appendChild(el("span", null, "🧹")); cl.appendChild(document.createTextNode("Clear"));
     cl.setAttribute("aria-label", "Clear " + c.name + "’s tab");
-    if (c.saved) { cl.disabled = true; cl.style.opacity = ".4"; cl.title = "Saved tabs can’t be cleared"; }
+    if (isSaved(c) && !hasNew(c)) { cl.disabled = true; cl.style.opacity = ".4"; cl.title = "Nothing new to clear"; }
     cl.addEventListener("click", function(){ askClear(c); });
     var dl = el("button", "dl"); dl.type = "button"; dl.appendChild(el("span", null, "🗑")); dl.appendChild(document.createTextNode("Delete"));
     dl.setAttribute("aria-label", "Delete " + c.name + "’s tab");
     dl.addEventListener("click", function(){ askDelete(c); });
     acts.appendChild(cl); acts.appendChild(dl);
-    var b = el("button", "tab" + (c.saved ? " saved" : "")); b.type = "button";
+    var b = el("button", "tab" + (isSaved(c) ? (hasNew(c) ? " more" : " saved") : "")); b.type = "button";
     b.setAttribute("aria-current", c.id === S.open ? "true" : "false");
     var d = el("span", "dot " + (c.paid ? "paid" : "unpaid")); d.setAttribute("aria-hidden", "true");
     b.appendChild(d); b.appendChild(el("span", "tn", c.name)); b.appendChild(el("span", "ta", money(custTotal(c))));
-    b.setAttribute("aria-label", c.name + ", " + money(custTotal(c)) + ", " + (c.paid ? "paid" : "unpaid") + (c.saved ? ", saved" : ""));
+    b.setAttribute("aria-label", c.name + ", " + money(custTotal(c)) + ", " + (c.paid ? "paid" : "unpaid") + (isSaved(c) ? (hasNew(c) ? ", saved with new items" : ", saved") : ""));
     if (SWIPED === c.id) { b.style.transition = "none"; b.style.transform = "translateX(" + OPEN_X + "px)"; }
     b.addEventListener("click", function(){
       if (b._dragged) return;
       if (SWIPED) { var was = SWIPED; closeSwiped(); if (was === c.id) return; }
-      S.open = c.id; save(); render(); if (window.innerWidth <= 820) $("main").scrollIntoView({behavior: "smooth"});
+      S.open = c.id; VIEW = "tab"; save(); render(); if (window.innerWidth <= 820) $("main").scrollIntoView({behavior: "smooth"});
     });
     swipe(row, b, c);
     row.appendChild(acts); row.appendChild(b); host.appendChild(row);
@@ -268,6 +305,7 @@ function renderTabs(){
 
 function renderMain(){
   var m = $("main"); m.textContent = "";
+  if (VIEW === "report") { renderReport(m); return; }
   var c = cur();
   if (!c) {
     var e = el("section", "card"); e.appendChild(el("h2", null, "Pick a customer tab"));
@@ -291,7 +329,7 @@ function renderMain(){
   });
   sw.appendChild(seg); ctl.appendChild(sw); hc.appendChild(ctl);
   var msg = el("p", "msg"); msg.id = "cmsg"; hc.appendChild(msg);
-  if (c.saved) hc.appendChild(el("p", "hint", "✓ Saved as order " + c.saved + ". Items are locked; Paid/Unpaid still updates the order."));
+  if (isSaved(c)) hc.appendChild(el("p", "hint", "✓ Saved as order " + c.orders.map(short).join(", ") + ". Want more? Tap designs below and save them as an add-on order. Paid/Unpaid updates all their orders."));
   var rm = el("button", "btn rm", "🗑 Delete " + c.name + "’s tab"); rm.type = "button";
   rm.addEventListener("click", function(){ askDelete(c); });
   hc.appendChild(rm);
@@ -304,7 +342,7 @@ function renderMain(){
   catalog().forEach(function(it){
     var q = c.qty[it.name] || 0, l = left(it.name), soldOut = l != null && l <= 0 && !q;
     var card = el("div", "dz" + (q ? " has" : "") + (soldOut ? " out" : ""));
-    var pick = el("button", "pick"); pick.type = "button"; pick.disabled = !!c.saved || (l != null && l <= 0);
+    var pick = el("button", "pick"); pick.type = "button"; pick.disabled = (l != null && l <= 0);
     pick.setAttribute("aria-label", "Add one " + it.name + " to " + c.name);
     if (it.img) { var im = el("img"); im.src = it.img; im.alt = ""; im.loading = "lazy"; pick.appendChild(im); }
     else { var ph = el("div", "ph", it.name.charAt(0).toUpperCase()); ph.setAttribute("aria-hidden", "true"); pick.appendChild(ph); }
@@ -315,11 +353,12 @@ function renderMain(){
     if (q) {
       var bd = el("span", "badge", String(q)); bd.setAttribute("aria-hidden", "true"); card.appendChild(bd);
       var st = el("div", "step");
-      var mn = el("button", null, "−"); mn.type = "button"; mn.disabled = !!c.saved; mn.setAttribute("aria-label", "Remove one " + it.name);
+      var sq = (c.savedQty || {})[it.name] || 0;
+      var mn = el("button", null, "−"); mn.type = "button"; mn.disabled = q <= sq; mn.setAttribute("aria-label", "Remove one " + it.name);
       mn.addEventListener("click", function(){ if (q <= 1) delete c.qty[it.name]; else c.qty[it.name] = q - 1; save(); render(); });
-      var pp = el("button", "add", "+"); pp.type = "button"; pp.disabled = !!c.saved || (l != null && l <= 0); pp.setAttribute("aria-label", "Add one " + it.name);
+      var pp = el("button", "add", "+"); pp.type = "button"; pp.disabled = (l != null && l <= 0); pp.setAttribute("aria-label", "Add one " + it.name);
       pp.addEventListener("click", function(){ c.qty[it.name] = q + 1; save(); render(); });
-      st.appendChild(mn); st.appendChild(el("span", "q", q + " × " + money(it.price))); st.appendChild(pp);
+      st.appendChild(mn); st.appendChild(el("span", "q", q + " × " + money(it.price) + (sq && q > sq ? " (+" + (q - sq) + ")" : ""))); st.appendChild(pp);
       card.appendChild(st);
     }
     g.appendChild(card);
@@ -331,13 +370,17 @@ function renderMain(){
   tc.appendChild(el("h2", null, c.name + "’s tab"));
   var lines = el("div", "lines"), names = Object.keys(c.qty);
   if (!names.length) lines.appendChild(el("p", "empty", "Nothing on this tab yet. Tap a design above."));
-  names.forEach(function(n){ var r = el("div", "ln"); r.appendChild(el("span", null, c.qty[n] + " × " + n)); r.appendChild(el("b", null, money(c.qty[n] * priceOf(n)))); lines.appendChild(r); });
+  names.forEach(function(n){
+    var sq = (c.savedQty || {})[n] || 0, nq = newQty(c, n);
+    if (sq) { var r = el("div", "ln"); r.appendChild(el("span", null, sq + " × " + n)); r.appendChild(el("b", null, money(sq * priceOf(n)))); lines.appendChild(r); }
+    if (nq) { var r2 = el("div", "ln"), sp = el("span", null, nq + " × " + n); if (isSaved(c)) sp.appendChild(el("span", "newtag", "NEW")); r2.appendChild(sp); r2.appendChild(el("b", null, money(nq * priceOf(n)))); lines.appendChild(r2); }
+  });
   tc.appendChild(lines);
   var ct = el("div", "ctot"); ct.appendChild(el("span", null, "Total")); ct.appendChild(el("span", null, money(custTotal(c)))); tc.appendChild(ct);
-  var nl = el("label", "f", "Notes (phone, pickup or ship, anything)"); var nt = el("textarea"); nt.rows = 2; nt.value = c.notes || ""; nt.disabled = !!c.saved;
+  var nl = el("label", "f", "Notes (phone, pickup or ship, anything)"); var nt = el("textarea"); nt.rows = 2; nt.value = c.notes || "";
   nt.addEventListener("input", function(){ c.notes = nt.value; save(); }); nl.appendChild(nt); tc.appendChild(nl);
-  if (!c.saved) {
-    var sv = el("button", "btn dark", "Save this tab to Orders"); sv.type = "button"; sv.disabled = !custTotal(c);
+  if (hasNew(c) || !isSaved(c)) {
+    var sv = el("button", "btn dark", isSaved(c) ? "Save add-on order (+" + money(newTotal(c)) + ")" : "Save this tab to Orders"); sv.type = "button"; sv.disabled = !hasNew(c);
     sv.addEventListener("click", function(){ saveCust(c).then(render); }); tc.appendChild(sv);
   }
   m.appendChild(tc);
@@ -373,27 +416,31 @@ function itemsCard(){
 
 function setPaid(c, v){
   c.paid = v; save(); render();
-  if (c.saved) setStatus(c.saved, v ? "Paid" : "New").then(function(ok){ var m = $("cmsg"); if (m) m.textContent = ok ? "Order " + c.saved.slice(-4) + " marked " + (v ? "Paid" : "Unpaid") + "." : "Couldn’t update the order. Change it on the Orders Board."; });
+  if (isSaved(c)) Promise.all(c.orders.map(function(o){ return setStatus(o, v ? "Paid" : "New"); })).then(function(r){
+    var ok = r.every(Boolean), m = $("cmsg");
+    if (m) m.textContent = ok ? "Order " + c.orders.map(short).join(", ") + " marked " + (v ? "Paid" : "Unpaid") + "." : "Couldn’t update the order. Change it on the Orders Board.";
+  });
 }
 function setStatus(order, st){
   return fetch(ORDER_SHEET_URL + "?action=setstatus&key=" + encodeURIComponent(KEY) + "&order=" + encodeURIComponent(order) + "&status=" + encodeURIComponent(st) + "&t=" + Date.now())
     .then(function(r){ return r.json(); }).then(function(d){ return !!(d && d.ok); }).catch(function(){ return false; });
 }
 function orderText(c, num, when){
-  var lines = ["Order for Elijah’s 3D Prints (Facebook Live)", "Order #" + num, "Placed: " + when, ""];
-  Object.keys(c.qty).forEach(function(n){ lines.push(c.qty[n] + " x " + n + " (" + money(priceOf(n) * c.qty[n]) + ")"); });
-  lines.push("", "Total: " + money(custTotal(c)), "", "Payment: " + (c.pay || "Not chosen") + (c.paid ? " (PAID)" : " (not paid yet)"), "Name: " + c.name);
+  var lines = ["Order for Elijah’s 3D Prints (Facebook Live)" + (isSaved(c) ? " – add-on to order " + c.orders.map(short).join(", ") : ""), "Order #" + num, "Placed: " + when, ""];
+  newNames(c).forEach(function(n){ lines.push(newQty(c, n) + " x " + n + " (" + money(priceOf(n) * newQty(c, n)) + ")"); });
+  lines.push("", "Total: " + money(newTotal(c)), "", "Payment: " + (c.pay || "Not chosen") + (c.paid ? " (PAID)" : " (not paid yet)"), "Name: " + c.name);
   if (c.notes) lines.push("Notes: " + c.notes);
   return lines.join("\n");
 }
 function saveCust(c){
-  if (c.saved || !custTotal(c)) return Promise.resolve(true);
+  fixCust(c);
+  if (!hasNew(c)) return Promise.resolve(true);
   var num = newNum(), when = new Date().toLocaleString([], {month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit"});
   var d = {
     order: num, placed: when, name: c.name, phone: (String(c.notes || "").match(/(\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}/) || [""])[0],
-    email: "", notes: "Facebook Live" + (c.notes ? " · " + c.notes : ""),
-    items: Object.keys(c.qty).map(function(n){ return c.qty[n] + " x " + n; }).join("\n"),
-    total: money(custTotal(c)), delivery: /ship/i.test(c.notes || "") ? "Ship" : "Pickup (Alice, TX)", address: "",
+    email: "", notes: "Facebook Live" + (isSaved(c) ? " · Add-on to order " + c.orders.map(short).join(", ") : "") + (c.notes ? " · " + c.notes : ""),
+    items: newNames(c).map(function(n){ return newQty(c, n) + " x " + n; }).join("\n"),
+    total: money(newTotal(c)), delivery: /ship/i.test(c.notes || "") ? "Ship" : "Pickup (Alice, TX)", address: "",
     payment: c.pay || "Not chosen", text: orderText(c, num, when)
   };
   var m = $("cmsg"); if (m && S.open === c.id) { m.className = "msg"; m.textContent = "Saving…"; }
@@ -401,7 +448,7 @@ function saveCust(c){
     .then(function(){ return new Promise(function(r){ setTimeout(r, 1200); }); })
     .then(function(){ return setStatus(num, c.paid ? "Paid" : "New"); })
     .then(function(ok){
-      if (ok) { c.saved = num; save(); }
+      if (ok) { c.orders.push(num); c.saved = c.orders[0]; c.savedQty = JSON.parse(JSON.stringify(c.qty)); save(); }
       var m2 = $("cmsg"); if (m2 && S.open === c.id) { m2.textContent = ok ? "Saved as order " + num.slice(-4) + "." : "Couldn’t save. Check your connection and try again."; m2.className = "msg" + (ok ? "" : " bad"); }
       return ok;
     })
@@ -413,7 +460,7 @@ function refreshStock(){
 }
 function start(){
   $("gate").hidden = true; $("app").hidden = false;
-  try { var s = JSON.parse(load("e3d_live") || "null"); if (s && Array.isArray(s.customers)) { S = s; S.items = S.items || []; } } catch (e) {}
+  try { var s = JSON.parse(load("e3d_live") || "null"); if (s && Array.isArray(s.customers)) { S = s; S.items = S.items || []; S.customers.forEach(fixCust); } } catch (e) {}
   render(); refreshStock(); setInterval(refreshStock, 60000);
 }
 function showGate(msg){ $("app").hidden = true; $("gate").hidden = false; $("gmsg").textContent = msg || ""; }
@@ -430,25 +477,131 @@ $("addf").addEventListener("submit", function(e){
   e.preventDefault();
   var n = $("cn").value.trim();
   if (!n) { $("addmsg").textContent = "Add their name."; $("cn").focus(); return; }
-  var dup = S.customers.filter(function(c){ return !c.saved && c.name.toLowerCase() === n.toLowerCase(); })[0];
+  var dup = S.customers.filter(function(c){ return c.name.toLowerCase() === n.toLowerCase(); })[0];
   $("addmsg").textContent = "";
-  if (dup) { S.open = dup.id; save(); $("cn").value = ""; render(); return; }
-  var c = {id: String(Date.now()) + Math.random().toString(36).slice(2, 6), name: n, pay: "", paid: false, qty: {}, notes: "", saved: null};
-  S.customers.push(c); S.open = c.id; save(); $("cn").value = ""; render();
+  if (dup) { S.open = dup.id; VIEW = "tab"; save(); $("cn").value = ""; render(); return; }
+  var c = {id: String(Date.now()) + Math.random().toString(36).slice(2, 6), name: n, pay: "", paid: false, qty: {}, notes: "", saved: null, orders: [], savedQty: {}};
+  S.customers.push(c); S.open = c.id; VIEW = "tab"; save(); $("cn").value = ""; render();
 });
-$("saveall").addEventListener("click", function(){
-  var todo = S.customers.filter(function(c){ return !c.saved && custTotal(c); });
-  if (!todo.length) { $("savemsg").textContent = "Nothing new to save."; return; }
-  var bt = this; bt.disabled = true; var ok = 0, i = 0;
+function toSave(){ return S.customers.filter(hasNew); }
+function confirmSaveAll(after){
+  var todo = toSave();
+  if (!todo.length) { ask("Nothing new to save", "Every tab is already saved to your Orders.", "OK", function(){}); return; }
+  var tot = 0; todo.forEach(function(c){ tot += newTotal(c); });
+  var adds = todo.filter(isSaved).length;
+  ask("Save " + todo.length + " tab" + (todo.length === 1 ? "" : "s") + " as new orders?",
+    todo.map(function(c){ return c.name + " " + money(newTotal(c)); }).join(" · ") + ". Total " + money(tot) + "." + (adds ? " " + (adds === 1 ? "1 is an add-on" : adds + " are add-ons") + " to an order already saved." : "") + " Stock goes down and they show on your Orders Board.",
+    "Save all", function(){ saveAll(todo, after); });
+}
+function saveAll(todo, after){
+  var bt = $("saveall"); bt.disabled = true; var ok = 0, i = 0;
   (function next(){
-    if (i >= todo.length) { bt.disabled = false; $("savemsg").textContent = "Saved " + ok + " of " + todo.length + " tabs." + (ok < todo.length ? " Try again for the rest." : ""); refreshStock(); render(); return; }
+    if (i >= todo.length) {
+      bt.disabled = false;
+      var t = "Saved " + ok + " of " + todo.length + " tabs." + (ok < todo.length ? " Try again for the rest." : "");
+      $("savemsg").textContent = t; refreshStock(); render();
+      if (after) after(ok, todo.length);
+      return;
+    }
     $("savemsg").textContent = "Saving " + (i + 1) + " of " + todo.length + "…";
+    var rm = $("rmsg"); if (rm) rm.textContent = "Saving " + (i + 1) + " of " + todo.length + "…";
     saveCust(todo[i++]).then(function(r){ if (r) ok++; next(); });
   })();
-});
+}
+$("saveall").addEventListener("click", function(){ confirmSaveAll(); });
+$("endlive").addEventListener("click", function(){ VIEW = "report"; render(); window.scrollTo(0, 0); });
+
+/* ---------- after-Live report ---------- */
+function reportText(){
+  var cs = S.customers.filter(function(c){ return itemCount(c); }), tot = 0, paid = 0, items = {};
+  cs.forEach(function(c){ var t = custTotal(c); tot += t; if (c.paid) paid += t; Object.keys(c.qty).forEach(function(n){ items[n] = (items[n] || 0) + c.qty[n]; }); });
+  var L = ["Elijah’s 3D Prints – Live report", new Date().toLocaleDateString([], {weekday: "short", month: "short", day: "numeric", year: "numeric"}), "",
+    "TOTAL SALES: " + money(tot), "Paid: " + money(paid) + " · Unpaid: " + money(tot - paid), cs.length + " customers", "", "ITEMS SOLD"];
+  Object.keys(items).forEach(function(n){ L.push(items[n] + " x " + n + " (" + money(items[n] * priceOf(n)) + ")"); });
+  L.push("", "CUSTOMERS");
+  cs.forEach(function(c){
+    L.push("", c.name + " – " + money(custTotal(c)) + " – " + (c.pay || "No payment chosen") + " – " + (c.paid ? "PAID" : "UNPAID") + (isSaved(c) ? " – Order " + c.orders.map(short).join(", ") : "") + (hasNew(c) ? " – NOT SAVED" : ""));
+    Object.keys(c.qty).forEach(function(n){ L.push("  " + c.qty[n] + " x " + n + " (" + money(c.qty[n] * priceOf(n)) + ")"); });
+    if (c.notes) L.push("  Notes: " + c.notes);
+  });
+  return L.join("\n");
+}
+function copyText(t, btn){
+  function done(){ var o = btn.textContent; btn.textContent = "Copied ✓"; setTimeout(function(){ btn.textContent = o; }, 1500); }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, fb); else fb();
+  function fb(){ var ta = el("textarea"); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); done(); } catch (e) {} ta.remove(); }
+}
+function renderReport(m){
+  var cs = S.customers.filter(function(c){ return itemCount(c); }), tot = 0, paid = 0, n = 0, items = {};
+  cs.forEach(function(c){ var t = custTotal(c); tot += t; if (c.paid) paid += t; n += itemCount(c); Object.keys(c.qty).forEach(function(k){ items[k] = (items[k] || 0) + c.qty[k]; }); });
+  var uns = toSave();
+
+  var hd = el("section", "rhead");
+  hd.appendChild(el("small", null, "After Live report · " + new Date().toLocaleDateString([], {weekday: "long", month: "short", day: "numeric"})));
+  var tl = el("div"); tl.appendChild(el("small", null, "Total sales")); tl.appendChild(el("div", "big", money(tot))); hd.appendChild(tl);
+  var st = el("div", "rstats");
+  [[money(paid), "paid"], [money(tot - paid), "unpaid"], [String(cs.length), "customers"], [String(n), "items sold"]].forEach(function(x){
+    var d = el("div"); d.appendChild(el("b", null, x[0])); d.appendChild(el("span", null, x[1])); st.appendChild(d);
+  });
+  hd.appendChild(st); m.appendChild(hd);
+
+  var sv = el("section", "card");
+  if (uns.length) {
+    var ut = 0; uns.forEach(function(c){ ut += newTotal(c); });
+    sv.appendChild(el("h2", null, uns.length + " tab" + (uns.length === 1 ? "" : "s") + " not saved yet (" + money(ut) + ")"));
+    sv.appendChild(el("p", "hint", "Save them so they become orders on your Orders Board and stock goes down."));
+    var b1 = el("button", "btn dark", "Save all tabs to Orders"); b1.type = "button";
+    b1.addEventListener("click", function(){ confirmSaveAll(function(ok, all){ VIEW = "report"; render(); var r = $("rmsg"); if (r) r.textContent = "Saved " + ok + " of " + all + " tabs."; }); });
+    sv.appendChild(b1);
+  } else {
+    sv.appendChild(el("h2", null, "✓ Every tab is saved to Orders"));
+  }
+  var rmsg = el("p", "msg"); rmsg.id = "rmsg"; sv.appendChild(rmsg);
+  var br = el("div", "btnrow");
+  var cp = el("button", "btn", "📋 Copy report"); cp.type = "button"; cp.addEventListener("click", function(){ copyText(reportText(), cp); });
+  var bk = el("button", "btn", "← Back to Live"); bk.type = "button"; bk.addEventListener("click", function(){ VIEW = "tab"; render(); window.scrollTo(0, 0); });
+  br.appendChild(cp); br.appendChild(bk); sv.appendChild(br);
+  m.appendChild(sv);
+
+  var ic = el("section", "card"); ic.appendChild(el("h2", null, "Items sold"));
+  var il = el("div", "lines"), ik = Object.keys(items);
+  if (!ik.length) il.appendChild(el("p", "empty", "No items sold yet."));
+  ik.sort(function(a, b){ return items[b] - items[a]; }).forEach(function(k){
+    var r = el("div", "ln"); r.appendChild(el("span", null, items[k] + " × " + k)); r.appendChild(el("b", null, money(items[k] * priceOf(k)))); il.appendChild(r);
+  });
+  ic.appendChild(il); m.appendChild(ic);
+
+  var cc = el("section", "card"); cc.appendChild(el("h2", null, "Customers"));
+  if (!cs.length) cc.appendChild(el("p", "empty", "No customers with items yet."));
+  cs.forEach(function(c){
+    var box = el("div", "rc"), t2 = el("div", "top2");
+    t2.appendChild(el("h3", null, c.name)); t2.appendChild(el("span", "a", money(custTotal(c)))); box.appendChild(t2);
+    var meta = el("div", "meta");
+    meta.appendChild(el("span", "pill " + (c.paid ? "paid" : "unpaid"), c.paid ? "Paid" : "Unpaid"));
+    meta.appendChild(el("span", null, c.pay || "No payment chosen"));
+    if (isSaved(c)) meta.appendChild(el("span", null, "· Order " + c.orders.map(short).join(", ")));
+    if (hasNew(c)) meta.appendChild(el("span", "pill nos", isSaved(c) ? "New items not saved" : "Not saved"));
+    box.appendChild(meta);
+    var ls = el("div", "lines");
+    Object.keys(c.qty).forEach(function(k){ var r = el("div", "ln"); r.appendChild(el("span", null, c.qty[k] + " × " + k)); r.appendChild(el("b", null, money(c.qty[k] * priceOf(k)))); ls.appendChild(r); });
+    box.appendChild(ls);
+    if (c.notes) box.appendChild(el("p", "hint", "Notes: " + c.notes));
+    var ed = el("button", "del", "Open " + c.name + "’s tab to add or edit →"); ed.type = "button"; ed.style.color = "#111";
+    ed.addEventListener("click", function(){ S.open = c.id; VIEW = "tab"; save(); render(); window.scrollTo(0, 0); });
+    box.appendChild(ed);
+    cc.appendChild(box);
+  });
+  m.appendChild(cc);
+
+  var nc = el("section", "card"); nc.appendChild(el("h2", null, "Done with this Live?"));
+  nc.appendChild(el("p", "hint", "Start fresh for next time. Saved orders stay in your sheet and on your Orders Board."));
+  var nb = el("button", "btn", "Clear all tabs & start a new Live"); nb.type = "button";
+  nb.addEventListener("click", function(){ $("clearlive").click(); });
+  nc.appendChild(nb); m.appendChild(nc);
+}
 $("clearlive").addEventListener("click", function(){
-  var unsaved = S.customers.filter(function(c){ return !c.saved && custTotal(c); }).length;
-  ask("Clear all tabs?", unsaved ? unsaved + " tab(s) aren’t saved yet and will be lost. Saved orders stay in your sheet." : "All tabs are removed from this device. Saved orders stay in your sheet.", "Clear all", function(){ S.customers = []; S.open = null; SWIPED = null; save(); render(); });
+  var unsaved = toSave().length;
+  ask("Clear all tabs?", unsaved ? unsaved + " tab(s) aren’t saved yet and will be lost. Saved orders stay in your sheet." : "All tabs are removed from this device. Saved orders stay in your sheet.", "Clear all", function(){ S.customers = []; S.open = null; SWIPED = null; VIEW = "tab"; save(); render(); });
 });
 $("mno").addEventListener("click", closeModal);
 $("modal").addEventListener("click", function(e){ if (e.target === this) closeModal(); });
