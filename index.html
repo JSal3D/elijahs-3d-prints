@@ -105,6 +105,28 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:1;letter-spac
 .item .nm{font-family:var(--disp);font-weight:600;font-size:1.1rem;line-height:1.25}
 .item .pr{font-weight:700}
 .item .dnote{font-size:.85rem;color:#4A4F5C;line-height:1.35}
+.viewbar{display:flex;align-items:center;gap:6px;font-family:var(--disp);font-weight:600}
+.viewbar span{margin-right:4px}
+.vbtn{flex:1;min-height:40px;border:2px solid var(--edge);border-radius:12px;background:var(--card);font:600 .95rem var(--disp);color:var(--ink);cursor:pointer}
+.vbtn[aria-pressed="true"]{background:#111;color:#fff}
+.dgrid{display:grid;gap:10px}
+.dgrid.v-s{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.dgrid.v-m{grid-template-columns:repeat(2,minmax(0,1fr))}
+.dgrid.v-l{grid-template-columns:1fr}
+.dgrid.v-s .item,.dgrid.v-m .item{flex-direction:column;align-items:stretch;gap:6px;padding:8px}
+.dgrid.v-s .item,.dgrid.v-m .item{flex-wrap:nowrap;min-width:0}
+.dgrid.v-s .item .dimg,.dgrid.v-m .item .dimg{flex:none;width:100%;height:auto;aspect-ratio:1/1;border-radius:8px}
+.dgrid.v-s .item .info,.dgrid.v-m .item .info{flex:none}
+.dgrid.v-s .item .nm{font-size:.82rem;line-height:1.2}
+.dgrid.v-m .item .nm{font-size:.98rem}
+.dgrid.v-s .item .pr{font-size:.85rem}
+.dgrid.v-s .item .dnote{display:none}
+.dgrid.v-m .item .dnote{font-size:.78rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.dgrid.v-s .item .badge{font-size:.66rem;padding:1px 6px;align-self:flex-start}
+.dgrid.v-s .item .step,.dgrid.v-m .item .step{justify-content:space-between;margin-top:auto}
+.dgrid.v-s .item .step button{width:30px;height:30px;min-width:0;padding:0}
+.dgrid.v-s .item .step .q{font-size:.95rem;min-width:0}
+.dgrid.v-s .item .step button svg{width:12px;height:12px}
 .badge{display:inline-block;align-self:flex-start;background:#111;color:#fff;font-size:.75rem;font-weight:700;border-radius:999px;padding:2px 10px}
 .step{display:flex;align-items:center;gap:6px;flex:none}
 .step button{width:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center;border:2px solid var(--edge);border-radius:12px;background:var(--card);box-shadow:0 3px 0 var(--edge);cursor:pointer}
@@ -271,7 +293,13 @@ a.go2,button.go2{display:flex;align-items:center;justify-content:center;text-dec
 <h1>Pick your clickers</h1>
 <p>Tap + to add. Limited batches, so grab yours!</p>
 </section>
-<div id="items" style="display:grid;gap:10px"></div>
+<div class="viewbar" role="group" aria-label="Design card size">
+<span>View</span>
+<button type="button" class="vbtn" data-v="s" aria-pressed="true">Small</button>
+<button type="button" class="vbtn" data-v="m" aria-pressed="false">Medium</button>
+<button type="button" class="vbtn" data-v="l" aria-pressed="false">Large</button>
+</div>
+<div id="items" class="dgrid v-s"></div>
 <section class="card or hero" id="palhero" hidden>
 <h1>Pocket Pals</h1>
 <p>Little articulated animals. Mix and match: <b>1 for $3 · 2 for $5 · 5 for $10</b></p>
@@ -795,6 +823,16 @@ function drawDesigns(){
     host.appendChild(card);
   });
 }
+/* ---------- design card size: small (3 across), medium (2), large (1) ---------- */
+function setView(v){
+  if (["s","m","l"].indexOf(v) < 0) v = "s";
+  $("items").className = "dgrid v-" + v;
+  Array.prototype.forEach.call(document.querySelectorAll(".vbtn"), function(b){ b.setAttribute("aria-pressed", b.getAttribute("data-v") === v ? "true" : "false"); });
+  try { localStorage.setItem("e3d_view", v); } catch (e) {}
+}
+Array.prototype.forEach.call(document.querySelectorAll(".vbtn"), function(b){ b.addEventListener("click", function(){ setView(b.getAttribute("data-v")); }); });
+try { setView(localStorage.getItem("e3d_view") || "s"); } catch (e) { setView("s"); }
+
 /* ---------- Pocket Pals ---------- */
 var PALSCFG = window.E3D_PALS || {single: 3, animals: []};
 var PALS = PALSCFG.animals.map(function(a){ return {name: (window.E3D_PAL_PREFIX || "Pocket Pal - ") + a.name, short: a.name, price: PALSCFG.single, stock: a.stock, inStock: a.stock > 0}; });
