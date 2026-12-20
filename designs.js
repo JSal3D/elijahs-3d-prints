@@ -106,8 +106,8 @@ window.E3D_PALS = {
     {name: "Giraffe", stock: 23},
     {name: "Pig", stock: 19},
     {name: "Capybara", stock: 19},
-    {name: "Blue Fish (Dory)", stock: 19},
-    {name: "Clownfish (Nemo)", stock: 17},
+    {name: "Blue Fish (D0RY)", stock: 19},
+    {name: "Clownfish (NEM0)", stock: 17},
     {name: "Elephant", stock: 13},
     {name: "Crocodile", stock: 18}
   ]
