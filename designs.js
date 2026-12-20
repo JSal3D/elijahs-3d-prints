@@ -20,7 +20,9 @@ window.E3D_DESIGNS = [
   {name: "Duck Backpack Buddy Clicker", price: 13, inStock: true, stock: 5, img: "duck-backpack-buddy.jpg",
    note: "A little duck peeking out of a bubble backpack."},
   {name: "Parrot Backpack Buddy Clicker", price: 13, inStock: true, stock: 5, img: "parrot-backpack-buddy.jpg",
-   note: "A colorful parrot peeking out of a bubble backpack."}
+   note: "A colorful parrot peeking out of a bubble backpack."},
+  {name: "All White Air Jordan Shoe - Black Sock Clicker", price: 10, inStock: true, stock: 8, img: "white-shoe-black-sock.jpg",
+   note: "An all-white high-top sneaker with a black striped sock. Press the sock to click."}
   // Not selling yet (move back up when ready):
   // {name: "Shoe with sock", price: 8,  inStock: true},
   // {name: "Lipstick",       price: 7,  inStock: true},
