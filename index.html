@@ -910,7 +910,7 @@ function items(){
   return out;
 }
 function hasMto(){ return items().some(function(i){ return i.mto; }); }
-var MTO_NOTE = "Made-to-order items take extra time to make. I’ll let you know when your order is ready.";
+var MTO_NOTE = "You will be notified when your order is complete and ready for pickup/delivery.";
 function snap(){ return {chars: chars.slice(), colors: chars.map(function(c,i){ return colors[i] || defColor(i); }), sws: chars.map(function(c,i){ return sws[i] || gsw; }), base: base}; }
 function allBars(){ return BAR_IN_STOCK ? bars.concat(chars.length ? [snap()] : []) : []; }
 function barCount(){ return allBars().reduce(function(n,b){ return n + b.chars.length; }, 0); }
