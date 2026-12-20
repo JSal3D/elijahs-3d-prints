@@ -88,6 +88,8 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:1;letter-spac
 .gal img.gtall{height:100%;object-fit:cover}
 .item{display:flex;align-items:center;gap:12px;padding:12px;border:2px solid var(--edge);border-radius:16px;background:var(--card)}
 .item.out{opacity:.65}
+.item.hasimg{flex-wrap:wrap}
+.item .dimg{flex:0 0 100%;width:100%;aspect-ratio:900/516;object-fit:cover;border-radius:10px;border:2px solid var(--edge);display:block}
 .item .info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .item .nm{font-family:var(--disp);font-weight:600;font-size:1.1rem;line-height:1.25}
 .item .pr{font-weight:700}
@@ -376,7 +378,7 @@ var BAR_IN_STOCK = true;      // keychain clicker bars
 var PER_CAP = 2;              // price per cap
 var DESIGNS = [
   // stock = how many are left (one order can't go over it). Lower it as they sell; 0 shows Sold out.
-  {name: "Mini Mystery Dumpling Clicker", price: 5, inStock: true, stock: 15,
+  {name: "Mini Mystery Dumpling Clicker", price: 5, inStock: true, stock: 15, img: "dumpling-clicker.jpg",
    note: "Blind pack: which one will you get? Rare: Rainbow Silk, Gold Silk, Green Glow. Common: Light Pink, Yellow."}
   // Not selling yet (move back up when ready):
   // {name: "Shoe with sock", price: 8,  inStock: true},
@@ -758,7 +760,8 @@ function drawDesigns(){
   var host = $("items"); host.textContent = "";
   DESIGNS.forEach(function(d){
     if (d.stock === 0) d.inStock = false;
-    var card = el("div", "item" + (d.inStock ? "" : " out"));
+    var card = el("div", "item" + (d.inStock ? "" : " out") + (d.img ? " hasimg" : ""));
+    if (d.img) { var im = el("img", "dimg"); im.src = d.img; im.alt = d.name + " photo"; im.loading = "lazy"; card.appendChild(im); }
     var info = el("div", "info");
     info.appendChild(el("span", "nm", d.name));
     info.appendChild(el("span", "pr", "$" + d.price));
