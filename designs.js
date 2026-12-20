@@ -6,7 +6,9 @@ window.E3D_DESIGNS = [
   {name: "Mini Mystery Dumpling Clicker", price: 5, inStock: true, stock: 15, img: "dumpling-clicker.jpg",
    note: "Blind pack: which one will you get? Rare: Rainbow Silk, Gold Silk, Green Glow. Common: Light Pink, Yellow."},
   {name: "Salted Butter Clicker", price: 5, inStock: true, stock: 4, img: "butter-clicker.jpg",
-   note: "A stick of salted butter you can click. Press the top for a satisfying click."}
+   note: "A stick of salted butter you can click. Press the top for a satisfying click."},
+  {name: "Eyeshadow Palette Clicker", price: 7, inStock: true, stock: 6, img: "eyeshadow-clicker.jpg",
+   note: "A mini eyeshadow palette with 4 clicky shades to press."}
   // Not selling yet (move back up when ready):
   // {name: "Shoe with sock", price: 8,  inStock: true},
   // {name: "Lipstick",       price: 7,  inStock: true},
