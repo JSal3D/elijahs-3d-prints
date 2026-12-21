@@ -511,6 +511,8 @@ var DESIGNS = window.E3D_DESIGNS || [];   // edit designs in designs.js (shared 
 var OUT_COLORS = [];
 var HIDE_COLORS = ["White", "Green", "Gray"];   // colors not offered for caps
 var SYMBOLS = [["♥","Filled heart"],["♡","Heart outline"],["☺","Smiley face"],["✝","Cross"],["♠","Spade"],["♦","Diamond"],["♣","Club"],["$","Dollar sign"],["★","Star"],["☠","Skull and crossbones"],["☢","Radiation"],["♪","Music note"],["!","Exclamation mark"],["%","Percent"],["&","Ampersand"],["∞","Infinity"],["☮","Peace sign"]];
+var SAMPLE = ["E","3","D"];   // the example bar shown before a customer types a name (never added to an order)
+var SAMPLE_COLOR = "Blue";
 var SHIPPING_FEE = 5;         // shipping and handling fee when they choose Ship to me (use null to quote it yourself)
 var CASHAPP_TAG = "";         // for example: $E3DPrints   (blank = you text it to them)
 var VENMO_TAG = "";           // for example: @E3DPrints
@@ -518,7 +520,7 @@ var APPLE_PAY_TO = "";        // phone or email for Apple Pay / Apple Cash      
 /* ===========================================================
    Everything below is the page itself.
    =========================================================== */
-var CAPC = [["Black","#1b1b1f",1],["Gray","#7d838d",0],["White","#f4f4f4",0],["Pink","#f58fc2",0],["Red","#d62b14",1],["Orange","#f07a1a",0],["Yellow","#f6d12a",0],["Green","#3ccf91",0],["Blue","#1f6fd1",1],["Purple","#7b4ad8",1]];
+var CAPC = [["Black","#1b1b1f",1],["Gray","#7d838d",0],["White","#f4f4f4",0],["Pink","#f58fc2",0],["Red","#d62b14",1],["Orange","#f07a1a",0],["Yellow","#f6d12a",0],["Green","#1f9a50",0],["Blue","#1f6fd1",1],["Purple","#7b4ad8",1]];
 var BASES = ["Black","White","Blue","Red","Pink","Purple","Green"];
 var $ = function(id){return document.getElementById(id)};
 function el(tag, cls, text){ var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -642,7 +644,7 @@ function stackBox(w, h, d, col, r, o){
 }
 function drawBar(){
   var st = $("bar"); st.textContent = "";
-  var show = chars.length ? chars : ["","",""];
+  var show = chars.length ? chars : SAMPLE;
   var n = show.length, pad = 9, gap = 10;
   var avail = Math.min(window.innerWidth || 390, 560) - 68 - 50;
   var cap = Math.max(22, Math.min(54, Math.floor((avail - 2 * pad - gap * (n - 1)) / n)));
@@ -722,7 +724,7 @@ function drawBar(){
   slab.box.style.left = "0"; slab.box.style.top = "0";
   scene.appendChild(slab.box);
   show.forEach(function(ch,i){
-    var c = C(colors[i] || defColor(i)), x = pad + i * (cap + gap);
+    var c = C(chars.length ? (colors[i] || defColor(i)) : SAMPLE_COLOR), x = pad + i * (cap + gap);
     var col = stackBox(cap + 10, cap + 10, CD, bc, Math.round(cap * 0.26), {ring: 3});
     col.box.style.left = (x - 5) + "px"; col.box.style.top = (pad - 5) + "px";
     col.box.style.transform = "translateZ(" + slab.h + "px)";
