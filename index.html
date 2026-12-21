@@ -1425,12 +1425,15 @@ $("f").addEventListener("submit", function(e){
   if (!pay) { bad("Choose how you will pay.", "pays"); return; }
   if (!$("ack").checked) { bad("Tick the box to confirm you understand the safety notice.", "ack"); return; }
   $("err").textContent = "";
-  onum = newNum(); owhen = new Date().toLocaleString([], {dateStyle: "medium", timeStyle: "short"});
+  var resumed = RESUME; RESUME = null;
+  if (resumed) { onum = resumed.onum; owhen = resumed.owhen; }
+  else { onum = newNum(); owhen = new Date().toLocaleString([], {dateStyle: "medium", timeStyle: "short"}); }
   var t = orderText(list);
   $("txt").value = t;
   receipt(list);
   try { makeReceiptImg(list); } catch (err) {}
-  sendToSheet(list, t);
+  if (!resumed) sendToSheet(list, t);
+  try { localStorage.setItem(PLACED_KEY, JSON.stringify({onum: onum, owhen: owhen, sent: false, draft: draftData(), t: Date.now()})); } catch (err) {}
   $("tracklink").href = "/status/?order=" + encodeURIComponent(onum);
   $("trackcode").textContent = onum.slice(-4);
   try { var R = JSON.parse(localStorage.getItem("e3d_orders") || "[]"); R = R.filter(function(o){ return o.n !== onum; }); R.unshift({n: onum, w: owhen}); localStorage.setItem("e3d_orders", JSON.stringify(R.slice(0, 5))); } catch (err) {}
@@ -1454,6 +1457,7 @@ $("f").addEventListener("submit", function(e){
 var orderSent = false;
 function unlockAfterSend(how){
   orderSent = true;
+  try { var P = JSON.parse(localStorage.getItem(PLACED_KEY) || "null"); if (P) { P.sent = how; localStorage.setItem(PLACED_KEY, JSON.stringify(P)); } } catch (err) {}
   ["sms","mail"].forEach(function(id){ $(id).classList.toggle("picked", id === how); });
   $("lockmsg").hidden = true;
   var a = $("afterSend"); a.hidden = false; a.style.display = "flex"; a.style.flexDirection = "column"; a.style.gap = "16px";
@@ -1482,6 +1486,7 @@ $("cp").addEventListener("click", function(){
 $("neworder").addEventListener("click", function(){
   if (!window.confirm("Start a new order? Make sure you sent this one by text or email first. This receipt will be cleared.")) return;
   orderSent = true;
+  clearDraft();
   window.scrollTo(0, 0);
   location.replace(location.pathname + location.search);
 });
@@ -1506,6 +1511,44 @@ $("pc").textContent = String(PER_CAP); $("pc2").textContent = String(PER_CAP);
 if (NOTICE) { $("notice").textContent = NOTICE; $("notice").hidden = false; }
 $("pickbox").textContent = PICKUP_NOTE; $("pickbox").hidden = deliv !== "pick";
 if (!BAR_IN_STOCK) { $("sold").hidden = false; $("build").hidden = true; }
+/* ---------- keep the order if the page is refreshed ---------- */
+var DRAFT_KEY = "e3d_draft", PLACED_KEY = "e3d_placed", DRAFT_DAYS = 3, RESUME = null, restoring = false;
+var DRAFT_FIELDS = ["nm","ph","em","nt","a1","a2","city","st","zip"];
+function draftData(){
+  var f = {}; DRAFT_FIELDS.forEach(function(id){ if ($(id)) f[id] = $(id).value; });
+  return {bars: bars, chars: chars, colors: colors, sws: sws, gsw: gsw, base: base, qty: qty, deliv: deliv, pay: pay, addrOK: addrOK, ack: $("ack").checked, f: f, t: Date.now()};
+}
+function saveDraft(){
+  if (restoring || $("out").style.display === "flex") return;
+  try { localStorage.setItem(DRAFT_KEY, JSON.stringify(draftData())); } catch (err) {}
+}
+function clearDraft(){ try { localStorage.removeItem(DRAFT_KEY); localStorage.removeItem(PLACED_KEY); } catch (err) {} }
+function fresh(o){ return o && o.t && Date.now() - o.t < DRAFT_DAYS * 864e5; }
+function loadDraft(d){
+  if (!d) return;
+  restoring = true;
+  try {
+    bars = Array.isArray(d.bars) ? d.bars : []; chars = Array.isArray(d.chars) ? d.chars : [];
+    colors = d.colors || []; sws = d.sws || []; gsw = d.gsw || "Clicky"; base = d.base || base;
+    qty = d.qty || {}; pay = d.pay || "";
+    Object.keys(d.f || {}).forEach(function(id){ if ($(id)) $(id).value = d.f[id]; });
+    $("name").value = chars.join("");
+    $("swC").setAttribute("aria-pressed", gsw === "Clicky" ? "true" : "false");
+    $("swS").setAttribute("aria-pressed", gsw === "Silent" ? "true" : "false");
+    setDeliv(d.deliv === "ship" ? "ship" : "pick");
+    if (d.deliv === "ship" && d.addrOK) { addrOK = true; $("okbox").checked = true; $("okrow").hidden = false; }
+    $("ack").checked = !!d.ack;
+    drawLetters();
+  } catch (err) {}
+  restoring = false;
+}
+var startDraft = null, startPlaced = null;
+try { startPlaced = JSON.parse(localStorage.getItem(PLACED_KEY) || "null"); startDraft = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null"); } catch (err) {}
+if (!fresh(startPlaced)) startPlaced = null;
+if (!fresh(startDraft)) startDraft = null;
+loadDraft(startPlaced ? startPlaced.draft : startDraft);
+["input","change","click"].forEach(function(ev){ document.addEventListener(ev, function(){ setTimeout(saveDraft, 0); }, true); });
+
 drawBases(); drawBar(); drawDesigns(); drawPals(); drawPays(); drawCart(); update(); tab("bar");
 
 /* ---------- live shop switches from the Settings tab of the order sheet ---------- */
@@ -1539,6 +1582,13 @@ function applyShop(d){
   try { drawBases(); drawBar(); drawCart(); update(); } catch (err) {}
 }
 if (ORDER_SHEET_URL) fetch(ORDER_SHEET_URL + "?action=shop&t=" + Date.now()).then(function(r){ return r.json(); }).then(applyShop).catch(function(){});
+/* refreshed after placing an order: show the same order again (not re-saved to the sheet) */
+if (startPlaced) {
+  RESUME = {onum: startPlaced.onum, owhen: startPlaced.owhen};
+  try { $("f").dispatchEvent(new Event("submit", {cancelable: true})); } catch (err) {}
+  if ($("out").style.display !== "flex") RESUME = null;
+  else if (startPlaced.sent) unlockAfterSend(startPlaced.sent);
+}
 </script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
