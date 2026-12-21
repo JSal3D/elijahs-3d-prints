@@ -264,8 +264,8 @@ a.go2,button.go2{display:flex;align-items:center;justify-content:center;text-dec
 </section>
 
 <section class="card">
-<label class="f" for="name">Name or letters</label>
-<input class="big" id="name" type="text" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="Up to 8 letters">
+<label class="f" for="name">Name, letters or numbers</label>
+<input class="big" id="name" type="text" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="Up to 8 letters or numbers">
 <p class="hint" id="capsum">Type a name to start.</p>
 </section>
 
@@ -853,11 +853,21 @@ $("swC").addEventListener("click", function(){ setGsw("Clicky"); });
 $("swS").addEventListener("click", function(){ setGsw("Silent"); });
 $("name").addEventListener("input", function(){
   var old = chars.length;
-  chars = Array.from(this.value.toUpperCase().replace(/[\r\n\t]+/g," ")).slice(0,8);
-  if (Array.from(this.value).length > 8) this.value = chars.join("");
+  /* letters and numbers only; blanks and symbols come from Add a blank or symbol */
+  var keep = {}, dropped = false;
+  chars.forEach(function(c){ if (!/^[A-Z0-9]$/.test(c)) keep[c] = (keep[c] || 0) + 1; });
+  var typed = Array.from(this.value.toUpperCase()), clean = [];
+  typed.forEach(function(c){
+    if (/^[A-Z0-9]$/.test(c)) clean.push(c);
+    else if (keep[c]) { keep[c]--; clean.push(c); }
+    else dropped = true;
+  });
+  chars = clean.slice(0,8);
+  if (dropped || typed.length > 8) this.value = chars.join("");
   colors.length = Math.min(colors.length, chars.length);
   sws.length = Math.min(sws.length, chars.length);
   drawLetters(); drawBar(); update();
+  if (dropped) $("capsum").textContent = "Only letters and numbers here. Add blanks and symbols in Add a blank or symbol below.";
 });
 
 /* ---------- clicker designs ---------- */
