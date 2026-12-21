@@ -25,7 +25,7 @@ window.E3D_DESIGNS = [
    note: "A pink lunch tray with crackers, cheese, lunch meat and a cookie."},
   // madeToOrder: true = no stock count, customers can still order (shows "Made to order").
   // soon: true = shows "Coming soon" and can't be ordered.
-  {name: "Cereal with Spoon - Lucky Charms", price: 10, inStock: true, madeToOrder: true, img: "cereal-lucky-charms.jpg",
+  {name: "Cereal with Spoon - Lucky Bowl", price: 10, inStock: true, madeToOrder: true, img: "cereal-lucky-bowl.jpg",
    note: "A bowl of cereal with colorful marshmallows and a little spoon."},
   {name: "Cereal with Spoon - Coco Puffs", price: 10, inStock: true, madeToOrder: true, img: "cereal-coco-puffs.jpg",
    note: "A blue bowl of chocolate puffs with a little spoon."},
