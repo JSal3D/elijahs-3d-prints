@@ -509,10 +509,10 @@ var BAR_IN_STOCK = true;      // keychain clicker bars
 var PER_CAP = 2;              // price per cap
 var DESIGNS = window.E3D_DESIGNS || [];   // edit designs in designs.js (shared with the Live Sales page)
 var OUT_COLORS = [];
-var HIDE_COLORS = ["White", "Green", "Gray"];   // colors not offered for caps
+var HIDE_COLORS = ["White", "Gray"];   // colors not offered for caps
 var SYMBOLS = [["♥","Filled heart"],["♡","Heart outline"],["☺","Smiley face"],["✝","Cross"],["♠","Spade"],["♦","Diamond"],["♣","Club"],["$","Dollar sign"],["★","Star"],["☠","Skull and crossbones"],["☢","Radiation"],["♪","Music note"],["!","Exclamation mark"],["%","Percent"],["&","Ampersand"],["∞","Infinity"],["☮","Peace sign"]];
 var SAMPLE = ["E","3","D"];   // the example bar shown before a customer types a name (never added to an order)
-var SAMPLE_COLOR = "Blue";
+var START_COLOR = "Blue";        // every cap starts this color until the customer changes it
 var SHIPPING_FEE = 5;         // shipping and handling fee when they choose Ship to me (use null to quote it yourself)
 var CASHAPP_TAG = "";         // for example: $E3DPrints   (blank = you text it to them)
 var VENMO_TAG = "";           // for example: @E3DPrints
@@ -528,9 +528,8 @@ function C(n){ for (var i=0;i<CAPC.length;i++) if (CAPC[i][0]===n) return CAPC[i
 function isOut(n){ return OUT_COLORS.indexOf(n) >= 0; }
 function avail(){ return CAPC.map(function(c){return c[0]}).filter(function(n){return !isOut(n) && HIDE_COLORS.indexOf(n) < 0}); }
 function defColor(i){
-  var a = avail(), want = i % 2 ? "Purple" : "Pink";
-  if (a.indexOf(want) >= 0) return want;
-  return a.length ? a[i % a.length] : want;
+  var a = avail();
+  return a.indexOf(START_COLOR) >= 0 || !a.length ? START_COLOR : a[0];
 }
 function edge(hex){ return "0 4px 0 color-mix(in srgb," + hex + " 55%,#000)"; }
 
@@ -724,7 +723,7 @@ function drawBar(){
   slab.box.style.left = "0"; slab.box.style.top = "0";
   scene.appendChild(slab.box);
   show.forEach(function(ch,i){
-    var c = C(chars.length ? (colors[i] || defColor(i)) : SAMPLE_COLOR), x = pad + i * (cap + gap);
+    var c = C(chars.length ? (colors[i] || defColor(i)) : defColor(i)), x = pad + i * (cap + gap);
     var col = stackBox(cap + 10, cap + 10, CD, bc, Math.round(cap * 0.26), {ring: 3});
     col.box.style.left = (x - 5) + "px"; col.box.style.top = (pad - 5) + "px";
     col.box.style.transform = "translateZ(" + slab.h + "px)";
