@@ -265,7 +265,7 @@ a.go2,button.go2{display:flex;align-items:center;justify-content:center;text-dec
 
 <section class="card">
 <label class="f" for="name">Name, letters or numbers</label>
-<input class="big" id="name" type="text" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="Up to 8 letters or numbers">
+<input class="big" id="name" type="text" maxlength="8" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="characters" placeholder="Up to 8 letters or numbers">
 <p class="hint" id="capsum">Type a name to start.</p>
 </section>
 
@@ -851,6 +851,16 @@ function setGsw(v){
 }
 $("swC").addEventListener("click", function(){ setGsw("Clicky"); });
 $("swS").addEventListener("click", function(){ setGsw("Silent"); });
+/* stop symbols before they reach the box, so the iPhone/iPad keyboard never loses its place */
+$("name").addEventListener("beforeinput", function(e){
+  if (!e.data || !/^insert/.test(e.inputType || "")) return;
+  if (/[^A-Za-z0-9]/.test(e.data)) {
+    e.preventDefault();
+    var ok = e.data.replace(/[^A-Za-z0-9]/g, "");
+    if (ok && document.execCommand) document.execCommand("insertText", false, ok);
+    $("capsum").textContent = "Only letters and numbers here. Add blanks and symbols in Add a blank or symbol below.";
+  }
+});
 $("name").addEventListener("input", function(){
   var old = chars.length;
   /* letters and numbers only; blanks and symbols come from Add a blank or symbol */
@@ -863,7 +873,11 @@ $("name").addEventListener("input", function(){
     else dropped = true;
   });
   chars = clean.slice(0,8);
-  if (dropped || typed.length > 8) this.value = chars.join("");
+  if (dropped || typed.length > 8) {
+    var pos = this.selectionStart, before = Array.from(this.value.slice(0, pos || 0).toUpperCase()).filter(function(c){ return /^[A-Z0-9]$/.test(c) || chars.indexOf(c) >= 0; }).length;
+    this.value = chars.join("");
+    try { this.setSelectionRange(Math.min(before, this.value.length), Math.min(before, this.value.length)); } catch (err) {}
+  }
   colors.length = Math.min(colors.length, chars.length);
   sws.length = Math.min(sws.length, chars.length);
   drawLetters(); drawBar(); update();
