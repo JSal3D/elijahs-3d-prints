@@ -224,6 +224,20 @@ a.go2,button.go2{display:flex;align-items:center;justify-content:center;text-dec
 .item .dimg.zoom{cursor:zoom-in;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .item .dimg.zoom:focus-visible{outline:3px solid var(--or);outline-offset:2px}
 .ziphint{margin:0 0 8px;font-size:.92rem;text-align:center;opacity:.8}
+.upd{position:relative;height:60px;box-sizing:border-box;background:var(--card);border:2px solid var(--edge);border-radius:16px;box-shadow:3px 3px 0 var(--edge);overflow:hidden}
+.upd:has(+ .tabs[hidden]){display:none}
+.updtr{display:flex;height:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.updtr::-webkit-scrollbar{display:none}
+.updsl{flex:0 0 100%;min-width:0;box-sizing:border-box;scroll-snap-align:start;scroll-snap-stop:always;display:flex;gap:10px;align-items:center;padding:0 12px 6px;margin:0;border:0;border-radius:0;background:none;color:var(--ink);font:700 .98rem "DM Sans",system-ui,sans-serif;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.updsl:focus-visible{outline:3px solid var(--or);outline-offset:-4px;border-radius:14px}
+.updsl img,.updsl .updph{flex:none;width:40px;height:40px;box-sizing:border-box;border:2px solid var(--edge);border-radius:9px;object-fit:cover}
+.updph{display:grid;place-items:center;font:700 1.1rem var(--disp);background:#eef0f7}
+.updtg{flex:none;font-size:.68rem;text-transform:uppercase;letter-spacing:.04em;padding:3px 8px;border-radius:7px;white-space:nowrap;background:var(--or);color:#111}
+.updtg.restock{background:#187a3f;color:#fff}.updtg.soon{background:#111;color:#fff}
+.updt{flex:1;min-width:0;line-height:1.15;max-height:2.3em;overflow:hidden}
+.upddt{position:absolute;left:0;right:0;bottom:4px;display:flex;gap:5px;justify-content:center;pointer-events:none}
+.upddt i{width:5px;height:5px;border-radius:9px;background:#c5c9d6;transition:width .2s}.upddt i.on{width:14px;background:var(--or)}
+.item.updhit{outline:4px solid var(--or);outline-offset:2px}
 .photoview{position:fixed;inset:0;z-index:60;background:rgba(10,10,14,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:calc(66px + env(safe-area-inset-top)) 14px calc(18px + env(safe-area-inset-bottom));color:#fff;text-align:center;overscroll-behavior:contain}
 .photoview[hidden]{display:none}
 .photoview img{max-width:100%;max-height:calc(100% - 150px);min-height:0;object-fit:contain;border-radius:14px;background:#fff}
@@ -248,6 +262,8 @@ a.go2,button.go2{display:flex;align-items:center;justify-content:center;text-dec
 
 <p class="notice" id="notice" hidden></p>
 <section class="card or hero" id="closed" hidden><h1>Taking a short break</h1><p id="closedmsg"></p></section>
+
+<section class="upd" id="upd" hidden aria-label="What’s new"><div class="updtr" id="updtr"></div><div class="upddt" id="upddt" aria-hidden="true"></div></section>
 
 <nav class="tabs" id="tabs" aria-label="What would you like to order?">
 <button type="button" class="key tab" id="tbar" aria-pressed="true">Keychain Clicker Bar</button>
@@ -1211,6 +1227,37 @@ function tab(t){
   $("tdes").setAttribute("aria-pressed", b ? "false" : "true");
 }
 $("tbar").addEventListener("click", function(){ tab("bar"); });
+/* ---------- What's New bar (edit the list in designs.js) ---------- */
+(function(){
+  var U = window.E3D_UPDATES || [], tr = $("updtr"), dt = $("upddt"), timer = null;
+  if (!U.length) return;
+  function go(u){
+    tab("des");
+    var cards = document.querySelectorAll("#pdes .item"), hit = null;
+    for (var i = 0; i < cards.length; i++) { var n = cards[i].querySelector(".nm"); if (n && n.textContent === u.name) hit = cards[i]; }
+    if (!hit) { $("tabs").scrollIntoView(); return; }
+    hit.scrollIntoView({block: "center"});
+    hit.classList.add("updhit"); setTimeout(function(){ hit.classList.remove("updhit"); }, 2500);
+  }
+  U.forEach(function(u){
+    var d = DESIGNS.filter(function(x){ return x.name === u.name; })[0] || {}, b = el("button", "updsl");
+    b.type = "button";
+    if (d.img) { var im = el("img"); im.src = d.img; im.alt = ""; b.appendChild(im); } else b.appendChild(el("span", "updph", "?"));
+    b.appendChild(el("span", "updtg" + (/soon/i.test(u.tag) ? " soon" : /restock/i.test(u.tag) ? " restock" : ""), u.tag));
+    b.appendChild(el("span", "updt", u.title || u.name));
+    var ar = el("span", null, "›"); ar.setAttribute("aria-hidden", "true"); b.appendChild(ar);
+    b.addEventListener("click", function(){ stop(); go(u); });
+    tr.appendChild(b); dt.appendChild(el("i"));
+  });
+  function at(){ return Math.max(0, Math.min(U.length - 1, Math.round(tr.scrollLeft / (tr.clientWidth || 1)))); }
+  function dots(){ var a = at(); for (var i = 0; i < dt.children.length; i++) dt.children[i].className = i === a ? "on" : ""; }
+  function stop(){ clearInterval(timer); timer = null; }   // once a customer touches it, it stays where they put it
+  tr.addEventListener("scroll", dots, {passive: true});
+  ["pointerdown", "touchstart", "wheel", "focusin", "mouseenter"].forEach(function(e){ tr.addEventListener(e, stop, {passive: true}); });
+  $("upd").hidden = false; dots(); if (U.length < 2) dt.hidden = true;
+  if (U.length > 1 && !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches))
+    timer = setInterval(function(){ if (!document.hidden) tr.scrollTo({left: ((at() + 1) % U.length) * tr.clientWidth, behavior: "smooth"}); }, 4000);
+})();
 /* the Keychain Clicker Bar button makes the clicky switch sound */
 (function(){
   var bt = $("tbar"), down = false;
