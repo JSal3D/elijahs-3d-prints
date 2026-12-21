@@ -1035,7 +1035,9 @@ function capsRow(b, host){
   host.appendChild(mc);
 }
 function drawCart(){
-  var h = $("cartl"); h.textContent = ""; $("cart").hidden = !bars.length;
+  var h = $("cartl"); h.textContent = "";
+  var list = items();
+  $("cart").hidden = !bars.length && !chars.length && !list.length;
   bars.forEach(function(b,i){
     var row = el("div", "crow"); capsRow(b, row);
     var r = el("div", "cr");
@@ -1047,6 +1049,25 @@ function drawCart(){
     var bt = el("div"); bt.style.display = "flex"; bt.style.gap = "6px"; bt.appendChild(ed); bt.appendChild(rm);
     r.appendChild(bt); row.appendChild(r); h.appendChild(row);
   });
+  if (BAR_IN_STOCK && chars.length) {
+    var crow = el("div", "crow"); capsRow(snap(), crow);
+    crow.appendChild(el("div", "cr", "Building now: " + nm(chars) + " · $" + chars.length * PER_CAP));
+    crow.appendChild(el("p", "hint", "Tap Add to order in Keychain Clicker Bar to save it."));
+    h.appendChild(crow);
+  }
+  list.forEach(function(it){
+    var row = el("div", "crow"), r = el("div", "cr");
+    r.appendChild(el("span", null, it.q + " x " + it.name + " · $" + it.price * it.q));
+    var rm = el("button", null, "Remove"); rm.type = "button"; rm.setAttribute("aria-label", "Remove " + it.name);
+    var base = it.name.replace(/ \(made to order\)$/, "");
+    rm.addEventListener("click", function(){ qty[base] = 0; try { drawDesigns(); drawPals(); } catch (e) {} update(); });
+    r.appendChild(rm); row.appendChild(r); h.appendChild(row);
+  });
+  if (palSavings()) h.appendChild(el("div", "cr", "Pocket Pals deal · -$" + palSavings()));
+  if (shipFee()) h.appendChild(el("div", "cr", "Shipping & handling · $" + shipFee()));
+  var t = el("div", "totalrow"); t.style.borderTop = "2px dashed var(--edge)"; t.style.paddingTop = "10px";
+  t.appendChild(el("span", "l", "Total")); t.appendChild(el("span", "v", "$" + total()));
+  h.appendChild(t);
 }
 function editBar(i){
   var b = bars[i]; if (!b) return;
@@ -1135,6 +1156,7 @@ function update(){
   if (hasMto()) parts.push("some items made to order (takes extra time)");
   $("sub").textContent = parts.join(", ");
   drawSlots();
+  try { drawCart(); } catch (e) {}
   $("foot").textContent = feeTbd() ? "Shipping cost isn’t included yet. I’ll confirm it with you." : (deliv === "ship" ? "Includes $" + shipFee() + " shipping and handling." : "I’ll confirm the total with you.");
   $("capsum").textContent = chars.length ? chars.length + " of 8 caps, $" + (chars.length * PER_CAP) : "Type a name to start.";
 }
