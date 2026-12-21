@@ -488,7 +488,8 @@ var SYMFONT = 'Fredoka,"Apple Symbols","Segoe UI Symbol","Noto Sans Symbols 2","
 function tx(ch){ return (ch === "" || ch === " " || /^[A-Za-z0-9]$/.test(ch)) ? ch : ch + "\uFE0E"; }
 var CC_EMAILS = "RuizLarissa93@gmail.com";
 var ORDER_SHEET_URL = "https://script.google.com/macros/s/AKfycbwLC21gwD1JWAfRKAXw_LF--RJCtioLkQyRdV9nXDSqGxnPBE96UzcAObjuIMRIJaQA4Q/exec";       // Google Apps Script web app URL that saves each order to the Orders sheet
-var PICKUP_NOTE = "Pickup is from a residential address in Alice, Texas. I’ll send you the pickup address after your payment is sent and your order is complete.";
+var PICKUP_HOURS = "8 AM to 8 PM";
+var PICKUP_NOTE = "Pickup is from a residential address in Alice, Texas. Pickup hours are " + PICKUP_HOURS + ". I’ll send you the pickup address after your payment is sent and your order is complete.";
 var NOTICE = "";              // a banner at the top, for example: Closed this weekend
 var BAR_IN_STOCK = true;      // keychain clicker bars
 var PER_CAP = 2;              // price per cap
@@ -1301,7 +1302,7 @@ function makeReceiptImg(list){
     kvl("Name", $("nm").value.trim());
     kvl("Phone", $("ph").value.trim());
     if ($("em").value.trim()) kvl("Email", $("em").value.trim());
-    kvl("Delivery", deliv === "ship" ? "Ship to " + addrText() : "Pickup in Alice, TX");
+    kvl("Delivery", deliv === "ship" ? "Ship to " + addrText() : "Pickup in Alice, TX, " + PICKUP_HOURS);
     kvl("Payment", pay);
     if ($("nt").value.trim()) kvl("Notes", $("nt").value.trim());
     dash();
@@ -1335,7 +1336,7 @@ function orderText(list){
   if (hasMto()) L.push("", MTO_NOTE);
   if (shipFee()) L.push("Shipping & handling: $" + shipFee());
   L.push("", "Total: $" + total() + (feeTbd() ? " (shipping to be confirmed)" : ""), "",
-    "Delivery: " + (deliv === "ship" ? "SHIP to " + addrText() : "Pickup in Alice, TX (residential; address sent after payment and order is complete)"),
+    "Delivery: " + (deliv === "ship" ? "SHIP to " + addrText() : "Pickup in Alice, TX, " + PICKUP_HOURS + " (residential; address sent after payment and order is complete)"),
     "Payment: " + pay + " (order is not ready until payment is received)",
     "Safety notice: customer confirmed they understand these are 3D-printed plastic items with small pieces (choking hazard)", "",
     "Name: " + ($("nm").value.trim() || "(not given)"),
@@ -1398,7 +1399,7 @@ function receipt(list){
   kv(h, "Phone", $("ph").value.trim());
   if ($("em").value.trim()) kv(h, "Email", $("em").value.trim());
   kv(h, "Notes", $("nt").value.trim() || "(none)");
-  kv(h, "Delivery", deliv === "ship" ? "Ship to " + addrText() : "Pickup in Alice, TX");
+  kv(h, "Delivery", deliv === "ship" ? "Ship to " + addrText() : "Pickup in Alice, TX, " + PICKUP_HOURS);
     kv(h, "Payment", pay);
   h.appendChild(el("div", "dash"));
   h.appendChild(el("h2", null, "Next: payment"));

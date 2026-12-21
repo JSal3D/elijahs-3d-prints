@@ -251,7 +251,7 @@ function showModal(msg){
   mv.appendChild(m);
 }
 /* one-tap "order ready" text: the wording lives here (ask Claude to change it) */
-var READY_TEXT_PICKUP = "Hi {name}! Your Elijah’s 3D Prints order {code} is ready 🧡\n\nPickup is at our home in Alice, TX. The address is: ";
+var READY_TEXT_PICKUP = "Hi {name}! Your Elijah’s 3D Prints order {code} is ready 🧡\n\nPickup is at our home in Alice, TX, anytime from 8 AM to 8 PM. The address is: ";
 var READY_TEXT_SHIP = "Hi {name}! Your Elijah’s 3D Prints order {code} is ready and will ship out soon to:\n{address}\n\nThank you for ordering! 🧡";
 function readyText(o){
   var ship = /^ship/i.test(o.delivery || "");
