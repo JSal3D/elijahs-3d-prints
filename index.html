@@ -167,6 +167,12 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:1;letter-spac
 button.go2{width:100%;cursor:pointer}
 a.go2,button.go2{display:flex;align-items:center;justify-content:center;text-decoration:none;font-family:var(--disp);font-weight:600;font-size:1.1rem;color:var(--ink);background:var(--card);border:2px solid var(--edge);border-radius:16px;box-shadow:0 4px 0 var(--edge);min-height:52px}
 .msg{min-height:1.3em;font-weight:700;text-align:center}
+.sendpick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sendpick a.go2{min-height:64px;font-size:1.2rem;background:var(--or);color:#111}
+.sendpick a.go2.picked{outline:3px solid #111;outline-offset:2px}
+.req{display:inline-block;background:#111;color:#fff;font-size:.8rem;font-weight:700;padding:2px 8px;border-radius:999px;vertical-align:middle}
+.locked{text-align:center}
+.linkbtn{background:none;border:0;color:var(--ink);text-decoration:underline;font:inherit;font-weight:600;cursor:pointer;padding:6px}
 .err{color:#B42318;font-weight:700;text-align:center;min-height:1.3em}
 
 .rcap{display:flex;gap:4px;padding:8px;background:#1b1b1f;border-radius:12px;align-self:flex-start}
@@ -417,14 +423,25 @@ a.go2,button.go2{display:flex;align-items:center;justify-content:center;text-dec
 <div id="out" style="display:none;flex-direction:column;gap:16px" aria-live="polite">
 <section class="card or hero">
 <h1>Send it to me</h1>
-<p>Tap Send by text or email so I get your order. I’ll reply to confirm it and tell you how to send payment.</p>
+<p><span class="req">Required</span> Your order isn’t finished yet. Choose <b>Text</b> or <b>Email</b> to send it to me. I’ll reply to confirm it and tell you how to send payment.</p>
 </section>
-<section class="card" id="rc"></section>
-<button type="button" class="go" id="cp">Copy order</button>
-<a class="go2" id="sms" href="#" hidden>Send by text</a>
-<a class="go2" id="mail" href="#" hidden>Send by email</a>
+<section class="card" id="sendcard">
+<h2>How do you want to send your order?</h2>
+<div class="sendpick">
+<a class="go2" id="sms" href="#" hidden>Text</a>
+<a class="go2" id="mail" href="#" hidden>Email</a>
+</div>
+<p class="hint" style="text-align:center">Your messaging app opens with the order filled in. Then tap <b>Send</b> in that app.</p>
 <p class="msg" id="msg"></p>
-<p class="hint" style="text-align:center">Text and email open your messaging app with the order already filled in.</p>
+<div id="cpwrap" style="text-align:center"><button type="button" class="linkbtn" id="cphelp">Text or email didn’t open?</button></div>
+<div id="cpbox" hidden>
+<p class="hint">Tap Copy order, then paste it into a text to 361-227-2270 or an email to orders@elijahs3dprints.com.</p>
+<button type="button" class="go" id="cp">Copy order</button>
+</div>
+</section>
+<p class="hint locked" id="lockmsg">Send your order by text or email above to see your receipt and tracking.</p>
+<div id="afterSend" hidden>
+<section class="card" id="rc"></section>
 <section class="card" id="rsave">
 <h2>Save your receipt</h2>
 <p class="hint">Keep your order number. Tap Save to phone, or take a screenshot.</p>
@@ -448,6 +465,7 @@ a.go2,button.go2{display:flex;align-items:center;justify-content:center;text-dec
 <p class="hint">Send this order first, then start fresh. Your details for this order will be cleared.</p>
 <button type="button" class="go" id="neworder">Start a new order</button>
 </section>
+</div>
 <p style="text-align:center"><a class="fb" href="https://www.facebook.com/share/19zjpLxLs1/?mibextid=wwXIfr" target="_blank" rel="noopener">Follow us on Facebook</a></p>
 <textarea class="sr" id="txt" readonly tabindex="-1" aria-hidden="true"></textarea>
 </div>
@@ -1386,6 +1404,21 @@ $("f").addEventListener("submit", function(e){
   $("out").style.display = "flex";
   window.scrollTo(0, 0);
 });
+/* ---------- required: send by text or email ---------- */
+var orderSent = false;
+function unlockAfterSend(how){
+  orderSent = true;
+  ["sms","mail"].forEach(function(id){ $(id).classList.toggle("picked", id === how); });
+  $("lockmsg").hidden = true;
+  var a = $("afterSend"); a.hidden = false; a.style.display = "flex"; a.style.flexDirection = "column"; a.style.gap = "16px";
+  $("msg").textContent = how === "copy" ? "Copied. Paste it into a text or email to me and send it." : "Make sure you tap Send in your " + (how === "mail" ? "email" : "messages") + " app. Your receipt is below.";
+}
+$("sms").addEventListener("click", function(){ unlockAfterSend("sms"); });
+$("mail").addEventListener("click", function(){ unlockAfterSend("mail"); });
+$("cphelp").addEventListener("click", function(){ $("cpbox").hidden = false; $("cpwrap").hidden = true; });
+window.addEventListener("beforeunload", function(e){
+  if ($("out").style.display === "flex" && !orderSent) { e.preventDefault(); e.returnValue = ""; }
+});
 $("cp").addEventListener("click", function(){
   var t = $("txt").value;
   function fallback(){
@@ -1393,15 +1426,16 @@ $("cp").addEventListener("click", function(){
     var ok = false;
     try { ok = document.execCommand("copy"); } catch (err) {}
     ta.setAttribute("aria-hidden", "true"); ta.blur();
-    $("msg").textContent = ok ? "Copied. Paste it into a message to me." : "Copy didn’t work here. Use the text or email button instead.";
+    if (ok) unlockAfterSend("copy"); else $("msg").textContent = "Copy didn’t work here. Use the Text or Email button instead.";
   }
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(t).then(function(){ $("msg").textContent = "Copied. Paste it into a message to me."; }, fallback);
+    navigator.clipboard.writeText(t).then(function(){ unlockAfterSend("copy"); }, fallback);
   } else fallback();
 });
 
 $("neworder").addEventListener("click", function(){
   if (!window.confirm("Start a new order? Make sure you sent this one by text or email first. This receipt will be cleared.")) return;
+  orderSent = true;
   window.scrollTo(0, 0);
   location.replace(location.pathname + location.search);
 });
