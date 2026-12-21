@@ -127,10 +127,10 @@ window.E3D_palsPrice = function (n) {
 };
 /* What's New bar at the top of the order page: one line per update, in the order they show.
    name = the exact name from the designs list above (its photo is used and a tap goes to it).
-   tag = "New", "Restock" or "Coming soon".  title = the short name shown in the bar.
+   tag = "New", "Restock", "Upcoming restock" or "Coming soon".  title = the short name shown in the bar.
    Leave the list empty and the bar hides itself. */
 window.E3D_UPDATES = [
-  {tag: "New", title: "Lucky Bowl Clicker", name: "Cereal with Spoon - Lucky Bowl"},
-  {tag: "New", title: "Choco Bowl Clicker", name: "Cereal with Spoon - Choco Bowl"},
+  {tag: "Upcoming restock", title: "Lucky Bowl Clicker", name: "Cereal with Spoon - Lucky Bowl"},
+  {tag: "Upcoming restock", title: "Choco Bowl Clicker", name: "Cereal with Spoon - Choco Bowl"},
   {tag: "Coming soon", title: "Fruity Bowl Clicker", name: "Cereal with Spoon - Fruity Bowl"}
 ];
