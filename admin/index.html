@@ -75,6 +75,7 @@ input{font:inherit;background:#F5F7FC;border:2px solid var(--edge);border-radius
 <main class="wrap">
 <section class="stats" aria-label="Right now">
 <div class="stat"><b id="sNew">–</b><span>new orders</span></div>
+<div class="stat"><b id="sConf">–</b><span>confirmed, awaiting payment</span></div>
 <div class="stat"><b id="sPaid">–</b><span>paid, to print</span></div>
 <div class="stat"><b id="sReady">–</b><span>ready for pickup</span></div>
 <div class="stat"><b id="sShop">–</b><span id="sShopL">website</span></div>
@@ -119,9 +120,9 @@ function tiles(){
   });
 }
 function counts(orders){
-  var n = {New: 0, Paid: 0, Printing: 0, Ready: 0};
+  var n = {New: 0, Confirmed: 0, Paid: 0, Printing: 0, Ready: 0};
   (orders || []).forEach(function(o){ if (o.status in n) n[o.status]++; });
-  $("sNew").textContent = n.New; $("sPaid").textContent = n.Paid + n.Printing; $("sReady").textContent = n.Ready;
+  $("sNew").textContent = n.New; if ($("sConf")) $("sConf").textContent = n.Confirmed; $("sPaid").textContent = n.Paid + n.Printing; $("sReady").textContent = n.Ready;
 }
 function shop(){
   fetch(ORDER_SHEET_URL + "?action=shop&t=" + Date.now()).then(function(r){ return r.json(); }).then(function(d){

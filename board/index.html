@@ -28,7 +28,7 @@ h1,h2{font-family:var(--disp);margin:0}
 .tbtn{font:600 .95rem var(--disp);color:var(--ink);background:#fff;border:2px solid var(--edge);border-radius:12px;box-shadow:0 3px 0 var(--edge);min-height:40px;padding:0 12px;cursor:pointer}
 .tbtn[aria-pressed="true"]{background:#111;color:#fff}
 .err{margin:12px 16px 0;padding:10px 14px;border:2px solid var(--edge);border-radius:12px;background:#FDE7E7;color:#B42318;font-weight:700}
-.board{display:grid;grid-template-columns:repeat(5,minmax(220px,1fr));gap:12px;padding:16px;align-items:start;overflow-x:auto}
+.board{display:grid;grid-template-columns:repeat(6,minmax(200px,1fr));gap:12px;padding:16px;align-items:start;overflow-x:auto}
 @media (max-width:900px){.board{grid-template-columns:1fr;}}
 .col{background:rgba(255,255,255,.55);border:2px solid var(--edge);border-radius:18px;padding:10px;display:flex;flex-direction:column;gap:10px;min-height:120px}
 .colh{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 4px}
@@ -116,9 +116,9 @@ details summary{cursor:pointer;font-weight:700}
 
 <script>
 var ORDER_SHEET_URL = "https://script.google.com/macros/s/AKfycbwLC21gwD1JWAfRKAXw_LF--RJCtioLkQyRdV9nXDSqGxnPBE96UzcAObjuIMRIJaQA4Q/exec";
-var COLS = [["New", ["New"]], ["Paid", ["Paid"]], ["Printing", ["Printing"]], ["Ready", ["Ready"]], ["Done", ["Picked up", "Shipped", "Canceled"]]];
+var COLS = [["New", ["New"]], ["Confirmed", ["Confirmed"]], ["Paid", ["Paid"]], ["Printing", ["Printing"]], ["Ready", ["Ready"]], ["Done", ["Picked up", "Shipped", "Canceled"]]];
 var REFRESH_MS = 20000;
-var MSG = "", MSG_UNTIL = 0, LIST = [], STATUSES = ["New", "Paid", "Printing", "Ready", "Picked up", "Shipped", "Canceled"], OPEN = null, SAVING = false;
+var MSG = "", MSG_UNTIL = 0, LIST = [], STATUSES = ["New", "Confirmed", "Paid", "Printing", "Ready", "Picked up", "Shipped", "Canceled"], OPEN = null, SAVING = false;
 var KEY = "", seen = null, timer = null, soundOn = false, AC = null, wake = null, lastOk = 0;
 function $(id){ return document.getElementById(id); }
 function el(t, c, x){ var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }

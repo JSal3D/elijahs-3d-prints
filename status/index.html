@@ -66,7 +66,7 @@ input::placeholder{color:var(--mute);opacity:1}
 .items li b{font:700 1rem var(--disp);min-width:2.2em}
 .addtag{font:700 .7rem var(--disp);background:#FFE1C7;border:1.5px solid #111;border-radius:999px;padding:0 7px;margin-left:4px;white-space:nowrap}
 .itot{display:flex;justify-content:space-between;font:700 1.3rem var(--disp);margin:0}
-.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:4px}
+.steps{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:4px}
 .st{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:.75rem;font-weight:700;color:var(--mute);line-height:1.15}
 .st i{display:block;width:100%;height:10px;border-radius:999px;border:2px solid var(--edge);background:var(--card)}
 .st.on{color:var(--ink)}
@@ -126,14 +126,15 @@ input::placeholder{color:var(--mute);opacity:1}
 </main>
 <script>
 var ORDER_SHEET_URL = "https://script.google.com/macros/s/AKfycbwLC21gwD1JWAfRKAXw_LF--RJCtioLkQyRdV9nXDSqGxnPBE96UzcAObjuIMRIJaQA4Q/exec";
-var STEPS = ["New", "Paid", "Printing", "Ready", "Done"];
+var STEPS = ["New", "Confirmed", "Paid", "Printing", "Ready", "Done"];
 var INFO = {
-  "New":       [0, "We got your order. Watch for a text with how to pay."],
-  "Paid":      [1, "Payment received, thank you! Your order is in line to print."],
-  "Printing":  [2, "Your order is on the printer right now."],
-  "Ready":     [3, "It’s ready! We’ll text you to set up pickup or let you know it’s heading out."],
-  "Picked up": [4, "Picked up. Enjoy your clicker!"],
-  "Shipped":   [4, "It’s on the way to you."],
+  "New":       [0, "We got your order! We’ll text you soon to confirm it and tell you how to pay."],
+  "Confirmed": [1, "Your order is confirmed! Send your payment so we can start printing."],
+  "Paid":      [2, "Payment received, thank you! Your order is in line to print."],
+  "Printing":  [3, "Your order is on the printer right now."],
+  "Ready":     [4, "It’s ready! We’ll text you to set up pickup or let you know it’s heading out."],
+  "Picked up": [5, "Picked up. Enjoy your clicker!"],
+  "Shipped":   [5, "It’s on the way to you."],
   "Canceled":  [-1, "This order was canceled. Questions? Text 361-227-2270."]
 };
 function $(id){ return document.getElementById(id); }
@@ -142,13 +143,13 @@ function show(num, d){
   var st = d.status || "New", info = INFO[st] || [0, "Status: " + st];
   $("ronum").textContent = "Order " + (d.order || num);
   var b = $("rbadge"); b.textContent = st;
-  b.className = "badge" + (info[0] === 4 ? " done" : info[0] < 0 ? " cx" : "");
+  b.className = "badge" + (info[0] === 5 ? " done" : info[0] < 0 ? " cx" : "");
   var host = $("steps"); host.textContent = "";
   host.hidden = info[0] < 0;
   STEPS.forEach(function(name, i){
     var s = document.createElement("div"); s.className = "st" + (i <= info[0] ? " on" : "");
     s.appendChild(document.createElement("i"));
-    s.appendChild(document.createTextNode(i === 4 && info[0] === 4 ? st : name));
+    s.appendChild(document.createTextNode(i === 5 && info[0] === 5 ? st : name));
     host.appendChild(s);
   });
   $("rmsg").textContent = info[1];

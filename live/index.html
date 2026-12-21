@@ -468,7 +468,7 @@ function itemsCard(){
 
 function setPaid(c, v){
   c.paid = v; save(); render();
-  if (isSaved(c)) Promise.all(c.orders.map(function(o){ return setStatus(o, v ? "Paid" : "New"); })).then(function(r){
+  if (isSaved(c)) Promise.all(c.orders.map(function(o){ return setStatus(o, v ? "Paid" : "Confirmed"); })).then(function(r){
     var ok = r.every(Boolean);
     flash(c, ok ? "Order " + c.orders.map(short).join(", ") + " marked " + (v ? "Paid" : "Unpaid") + "." : "Couldn’t update the order. Change it on the Orders Board.", !ok);
   });
@@ -514,7 +514,7 @@ function saveCust(c){
   flash(c, "Saving…");
   return fetch(ORDER_SHEET_URL, {method: "POST", mode: "no-cors", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify(d)})
     .then(function(){ return new Promise(function(r){ setTimeout(r, 1200); }); })
-    .then(function(){ return setStatus(num, c.paid ? "Paid" : "New"); })
+    .then(function(){ return setStatus(num, c.paid ? "Paid" : "Confirmed"); })
     .then(function(ok){
       if (ok) { c.orders.push(num); c.saved = c.orders[0]; c.savedQty = JSON.parse(JSON.stringify(c.qty)); save(); }
       flash(c, ok ? "✓ Saved as order " + num.slice(-4) + "." : "Couldn’t save. Check your connection and try again.", !ok);
