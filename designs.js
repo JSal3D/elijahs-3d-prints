@@ -27,8 +27,11 @@ window.E3D_DESIGNS = [
   // soon: true = shows "Coming soon" and can't be ordered.
   {name: "Cereal with Spoon - Lucky Bowl", price: 10, inStock: true, madeToOrder: true, img: "cereal-lucky-bowl.jpg",
    note: "A bowl of cereal with colorful marshmallows and a little spoon."},
-  {name: "Cereal with Spoon - Coco Puffs", price: 10, inStock: true, madeToOrder: true, img: "cereal-coco-puffs.jpg",
+  {name: "Cereal with Spoon - Choco Bowl", price: 10, inStock: true, madeToOrder: true, img: "cereal-choco-bowl.jpg",
    note: "A blue bowl of chocolate puffs with a little spoon."},
+  // Fruity Bowl: when it's ready, add img, set inStock: true and remove soon.
+  {name: "Cereal with Spoon - Fruity Bowl", price: 10, inStock: false, soon: true,
+   note: "A bowl of colorful fruity cereal loops with a little spoon."},
   {name: "Eyeshadow Palette Clicker", price: 8, inStock: true, stock: 6, img: "eyeshadow-clicker.jpg",
    note: "A mini eyeshadow palette with 4 clicky shades to press."},
   {name: "Lipstick Clicker", price: 5, inStock: true, stock: 4, img: "lipstick-clicker.jpg",
