@@ -31,10 +31,10 @@ window.E3D_DESIGNS = [
    note: "Cereal with colorful marshmallows and a little spoon, in a white bowl."},
   {name: "Cereal with Spoon - Choco Bowl", price: 10, inStock: true, madeToOrder: true, img: "cereal-choco-bowl.jpg",
    note: "A blue bowl of chocolate puffs with a little spoon."},
-  // Fruity Bowls: add img when the finished photos are ready.
-  {name: "Cereal with Spoon - Fruity Bowl (Blue Bowl)", price: 10, inStock: true, stock: 8,
-   note: "Colorful fruity cereal loops with a little spoon, in a blue bowl."},
-  {name: "Cereal with Spoon - Fruity Bowl (White Bowl)", price: 10, inStock: true, stock: 4,
+  // Lucky and Fruity blue bowls use the white bowl photo until blue photos are ready.
+  {name: "Cereal with Spoon - Fruity Bowl (Blue Bowl)", price: 10, inStock: true, stock: 8, img: "cereal-fruity-bowl.jpg",
+   note: "Colorful fruity cereal loops with a little spoon. Comes in a blue bowl (photo shows the white bowl)."},
+  {name: "Cereal with Spoon - Fruity Bowl (White Bowl)", price: 10, inStock: true, stock: 4, img: "cereal-fruity-bowl.jpg",
    note: "Colorful fruity cereal loops with a little spoon, in a white bowl."},
   // Bubble Gum Roll: when it's ready, add img, set inStock: true, remove soon, and add it to the Stock tab (6).
   {name: "Bubble Gum Roll Clicker", price: 12, inStock: false, soon: true, stock: 6,
