@@ -36,9 +36,8 @@ window.E3D_DESIGNS = [
    note: "Colorful fruity cereal loops with a little spoon. Comes in a blue bowl (photo shows the white bowl)."},
   {name: "Cereal with Spoon - Fruity Bowl (White Bowl)", price: 10, inStock: true, stock: 4, img: "cereal-fruity-bowl.jpg",
    note: "Colorful fruity cereal loops with a little spoon, in a white bowl."},
-  // Bubble Gum Roll: when it's ready, set inStock: true, remove soon, and add it to the Stock tab (6).
-  {name: "Bubble Gum Roll Clicker", price: 12, inStock: false, soon: true, stock: 6, img: "bubble-gum-roll.jpg",
-   note: "A pink retro bubble gum roll you can click. First batch of 6 coming soon."},
+  {name: "Bubble Gum Roll Clicker", price: 12, inStock: true, stock: 6, img: "bubble-gum-roll.jpg",
+   note: "A pink retro bubble gum roll you can click."},
   {name: "Eyeshadow Palette Clicker", price: 8, inStock: true, stock: 6, img: "eyeshadow-clicker.jpg",
    note: "A mini eyeshadow palette with 4 clicky shades to press."},
   {name: "Lipstick Clicker", price: 5, inStock: true, stock: 4, img: "lipstick-clicker.jpg",
@@ -137,8 +136,8 @@ window.E3D_palsPrice = function (n) {
    tag = "New", "Restock", "Upcoming restock" or "Coming soon".  title = the short name shown in the bar.
    Leave the list empty and the bar hides itself. */
 window.E3D_UPDATES = [
+  {tag: "New", title: "Bubble Gum Roll Clicker", name: "Bubble Gum Roll Clicker"},
   {tag: "New", title: "Fruity Bowl Clicker", name: "Cereal with Spoon - Fruity Bowl (Blue Bowl)"},
   {tag: "Restock", title: "Lucky Bowl Clicker", name: "Cereal with Spoon - Lucky Bowl (Blue Bowl)"},
-  {tag: "Coming soon", title: "Bubble Gum Roll Clicker", name: "Bubble Gum Roll Clicker"},
   {tag: "Upcoming restock", title: "Choco Bowl Clicker", name: "Cereal with Spoon - Choco Bowl"}
 ];
