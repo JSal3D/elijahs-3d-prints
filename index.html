@@ -869,6 +869,7 @@ function drawBases(){
     var d = el("span", "dot"); d.style.background = C(n)[1];
     b.appendChild(d); b.appendChild(document.createTextNode(isOut(n) ? n + " (currently unavailable)" : n));
     b.disabled = isOut(n);
+    if (isOut(n)) b.style.gridColumn = "1 / -1";   // full row so "currently unavailable" fits
     b.setAttribute("aria-pressed", n === base ? "true" : "false");
     b.addEventListener("click", function(){ base = n; drawBases(); drawBar(); });
     host.appendChild(b);
