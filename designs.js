@@ -36,8 +36,8 @@ window.E3D_DESIGNS = [
    note: "Colorful fruity cereal loops with a little spoon. Comes in a blue bowl (photo shows the white bowl)."},
   {name: "Cereal with Spoon - Fruity Bowl (White Bowl)", price: 10, inStock: true, stock: 4, img: "cereal-fruity-bowl.jpg",
    note: "Colorful fruity cereal loops with a little spoon, in a white bowl."},
-  // Bubble Gum Roll: when it's ready, add img, set inStock: true, remove soon, and add it to the Stock tab (6).
-  {name: "Bubble Gum Roll Clicker", price: 12, inStock: false, soon: true, stock: 6,
+  // Bubble Gum Roll: when it's ready, set inStock: true, remove soon, and add it to the Stock tab (6).
+  {name: "Bubble Gum Roll Clicker", price: 12, inStock: false, soon: true, stock: 6, img: "bubble-gum-roll.jpg",
    note: "A pink retro bubble gum roll you can click. First batch of 6 coming soon."},
   {name: "Eyeshadow Palette Clicker", price: 8, inStock: true, stock: 6, img: "eyeshadow-clicker.jpg",
    note: "A mini eyeshadow palette with 4 clicky shades to press."},
