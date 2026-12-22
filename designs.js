@@ -25,13 +25,20 @@ window.E3D_DESIGNS = [
    note: "A pink lunch tray with crackers, cheese, lunch meat and a cookie."},
   // madeToOrder: true = no stock count, customers can still order (shows "Made to order").
   // soon: true = shows "Coming soon" and can't be ordered.
-  {name: "Cereal with Spoon - Lucky Bowl", price: 10, inStock: true, madeToOrder: true, img: "cereal-lucky-bowl.jpg",
-   note: "A bowl of cereal with colorful marshmallows and a little spoon."},
+  {name: "Cereal with Spoon - Lucky Bowl (Blue Bowl)", price: 10, inStock: true, stock: 8, img: "cereal-lucky-bowl.jpg",
+   note: "Cereal with colorful marshmallows and a little spoon. Comes in a blue bowl (photo shows the white bowl)."},
+  {name: "Cereal with Spoon - Lucky Bowl (White Bowl)", price: 10, inStock: true, stock: 4, img: "cereal-lucky-bowl.jpg",
+   note: "Cereal with colorful marshmallows and a little spoon, in a white bowl."},
   {name: "Cereal with Spoon - Choco Bowl", price: 10, inStock: true, madeToOrder: true, img: "cereal-choco-bowl.jpg",
    note: "A blue bowl of chocolate puffs with a little spoon."},
-  // Fruity Bowl: when it's ready, add img, set inStock: true and remove soon.
-  {name: "Cereal with Spoon - Fruity Bowl", price: 10, inStock: false, soon: true,
-   note: "A bowl of colorful fruity cereal loops with a little spoon."},
+  // Fruity Bowls: add img when the finished photos are ready.
+  {name: "Cereal with Spoon - Fruity Bowl (Blue Bowl)", price: 10, inStock: true, stock: 8,
+   note: "Colorful fruity cereal loops with a little spoon, in a blue bowl."},
+  {name: "Cereal with Spoon - Fruity Bowl (White Bowl)", price: 10, inStock: true, stock: 4,
+   note: "Colorful fruity cereal loops with a little spoon, in a white bowl."},
+  // Bubble Gum Roll: when it's ready, add img, set inStock: true, remove soon, and add it to the Stock tab (6).
+  {name: "Bubble Gum Roll Clicker", price: 12, inStock: false, soon: true, stock: 6,
+   note: "A pink retro bubble gum roll you can click. First batch of 6 coming soon."},
   {name: "Eyeshadow Palette Clicker", price: 8, inStock: true, stock: 6, img: "eyeshadow-clicker.jpg",
    note: "A mini eyeshadow palette with 4 clicky shades to press."},
   {name: "Lipstick Clicker", price: 5, inStock: true, stock: 4, img: "lipstick-clicker.jpg",
@@ -130,7 +137,8 @@ window.E3D_palsPrice = function (n) {
    tag = "New", "Restock", "Upcoming restock" or "Coming soon".  title = the short name shown in the bar.
    Leave the list empty and the bar hides itself. */
 window.E3D_UPDATES = [
-  {tag: "Upcoming restock", title: "Lucky Bowl Clicker", name: "Cereal with Spoon - Lucky Bowl"},
-  {tag: "Upcoming restock", title: "Choco Bowl Clicker", name: "Cereal with Spoon - Choco Bowl"},
-  {tag: "Coming soon", title: "Fruity Bowl Clicker", name: "Cereal with Spoon - Fruity Bowl"}
+  {tag: "New", title: "Fruity Bowl Clicker", name: "Cereal with Spoon - Fruity Bowl (Blue Bowl)"},
+  {tag: "Restock", title: "Lucky Bowl Clicker", name: "Cereal with Spoon - Lucky Bowl (Blue Bowl)"},
+  {tag: "Coming soon", title: "Bubble Gum Roll Clicker", name: "Bubble Gum Roll Clicker"},
+  {tag: "Upcoming restock", title: "Choco Bowl Clicker", name: "Cereal with Spoon - Choco Bowl"}
 ];
