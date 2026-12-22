@@ -769,7 +769,7 @@ function colorSelect(cur, label){
   var s = el("select"); s.setAttribute("aria-label", label);
   CAPC.forEach(function(c){
     if (HIDE_COLORS.indexOf(c[0]) >= 0) return;
-    var o = el("option", null, c[0] + (isOut(c[0]) ? " (sold out)" : ""));
+    var o = el("option", null, c[0] + (isOut(c[0]) ? " (currently unavailable)" : ""));
     o.value = c[0]; o.disabled = isOut(c[0]) && c[0] !== cur; if (c[0] === cur) o.selected = true;
     s.appendChild(o);
   });
@@ -867,7 +867,7 @@ function drawBases(){
   BASES.forEach(function(n){
     var b = el("button"); b.type = "button";
     var d = el("span", "dot"); d.style.background = C(n)[1];
-    b.appendChild(d); b.appendChild(document.createTextNode(isOut(n) ? n + " (sold out)" : n));
+    b.appendChild(d); b.appendChild(document.createTextNode(isOut(n) ? n + " (currently unavailable)" : n));
     b.disabled = isOut(n);
     b.setAttribute("aria-pressed", n === base ? "true" : "false");
     b.addEventListener("click", function(){ base = n; drawBases(); drawBar(); });
