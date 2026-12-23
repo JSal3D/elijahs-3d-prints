@@ -218,7 +218,9 @@ function showModal(msg){
   if (msg != null) { MSG = msg; MSG_UNTIL = Date.now() + 5000; }
   msg = Date.now() < MSG_UNTIL ? MSG : "";
   var o = find(OPEN); if (!o) { closeOrder(); return; }
-  var mv = $("mov"); mv.textContent = ""; mv.hidden = false; document.body.style.overflow = "hidden";
+  /* the board refreshes every 20 seconds: keep "Full order" open and the scroll spots where they were */
+  var mv = $("mov"), was = mv.querySelector("details"), wasOpen = !!(was && was.open), top1 = mv.scrollTop, top2 = wasOpen ? was.querySelector("pre").scrollTop : 0, det = null;
+  mv.textContent = ""; mv.hidden = false; document.body.style.overflow = "hidden";
   var m = el("div", "mod");
   var h = el("div", "mh"), hl = el("div");
   hl.appendChild(el("div", "code", o.order.slice(-4))); hl.appendChild(el("small", null, o.order + (o.received ? " · " + ago(o.received) : o.placed ? " · " + o.placed : "")));
@@ -247,8 +249,10 @@ function showModal(msg){
   if (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(o.email || "")) { var em = el("a", null, "✉️ Email"); em.href = "mailto:" + o.email + "?subject=" + encodeURIComponent("Your Elijah’s 3D Prints order " + o.order.slice(-4)); acts.appendChild(em); }
   if (acts.children.length) m.appendChild(acts);
   if (o.status === "Ready" && digits.length >= 10) m.appendChild(readyBox(o, digits));
-  if (o.text) { var det = el("details"); det.appendChild(el("summary", null, "Full order")); det.appendChild(el("pre", "full", o.text)); m.appendChild(det); }
+  if (o.text) { det = el("details"); det.open = wasOpen; det.appendChild(el("summary", null, "Full order")); det.appendChild(el("pre", "full", o.text)); m.appendChild(det); }
   mv.appendChild(m);
+  mv.scrollTop = top1;
+  if (det && wasOpen) det.querySelector("pre").scrollTop = top2;
 }
 /* one-tap "order ready" text: the wording lives here (ask Claude to change it) */
 var READY_TEXT_PICKUP = "Hi {name}! Your Elijah’s 3D Prints order {code} is ready 🧡\n\nPickup is at our home in Alice, TX, anytime from 8 AM to 8 PM. The address is: ";
