@@ -138,8 +138,8 @@ window.E3D_palsPrice = function (n) {
    tag = "New", "Restock", "Upcoming restock" or "Coming soon".  title = the short name shown in the bar.
    Leave the list empty and the bar hides itself. */
 window.E3D_UPDATES = [
+  {tag: "New", title: "Soccer Goal Clicker", name: "Soccer Goal Clicker"},
   {tag: "New", title: "Bubble Gum Roll Clicker", name: "Bubble Gum Roll Clicker"},
   {tag: "New", title: "Fruity Bowl Clicker", name: "Cereal with Spoon - Fruity Bowl (Blue Bowl)"},
-  {tag: "Restock", title: "Lucky Bowl Clicker", name: "Cereal with Spoon - Lucky Bowl (Blue Bowl)"},
-  {tag: "Upcoming restock", title: "Choco Bowl Clicker", name: "Cereal with Spoon - Choco Bowl"}
+  {tag: "Restock", title: "Lucky Bowl Clicker", name: "Cereal with Spoon - Lucky Bowl (Blue Bowl)"}
 ];
