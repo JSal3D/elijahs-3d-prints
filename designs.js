@@ -62,6 +62,8 @@ window.E3D_DESIGNS = [
    note: "A brown football with white laces. Press the top to click."},
   {name: "Basketball Clicker", price: 7, inStock: true, stock: 7, img: "basketball-clicker.jpg",
    note: "A basketball sitting on the hoop with a net. Press the ball to click."},
+  {name: "Soccer Goal Clicker", price: 7, inStock: true, stock: 6, img: "soccer-goal-clicker.jpg",
+   note: "A soccer ball in a red and white goal with a net. Press the ball to click."},
   {name: "Jesus Loves You Clicker - Red/White", price: 3, inStock: true, stock: 5, img: "jesus-loves-you-red.jpg",
    note: "A white heart that says Jesus Loves You in red. Press the heart to click."},
   {name: "Jesus Loves You Clicker - Pink/White", price: 3, inStock: true, stock: 5, img: "jesus-loves-you-pink.jpg",
